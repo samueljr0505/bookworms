@@ -231,6 +231,7 @@ class GeminiTests(unittest.TestCase):
         self.assertEqual(body["response_format"]["mime_type"], "application/json")
         self.assertEqual(body["response_format"]["schema"]["required"], judge.SCHEMA["required"])
         self.assertNotIn("additionalProperties", json.dumps(body["response_format"]["schema"]))
+        self.assertEqual(body["generation_config"]["thinking_level"], judge.GEMINI_THINKING)
 
     def test_the_answer_can_come_as_output_text(self):
         j = self.judge_with([{"status": "completed", "output_text": json.dumps(self.GOOD)}])

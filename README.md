@@ -154,30 +154,31 @@ shop, `shop.html`, on things for the worm to wear:
 
 ## Stories
 
-Playing on your own, the sentences build a **story**, one sentence at a time. Each sentence has
-an **objective**, shown in a purple bar above the board and as a checklist in the sidebar:
+Playing on your own, the sentences build a **story**, one sentence at a time. Each sentence of
+the story comes with an **idea** for it - a suggestion, not a rule - shown in the purple bar above
+the board (*Sentence 3 of 8 - Idea: Introduce a problem*) and as a checklist in the sidebar:
 
-| Sentence | Objective | Checked? |
+| Sentence | Idea | Checked? |
 | --- | --- | --- |
-| 1 | Introduce a character | yes - the subject has to be a person or an animal (*The fox...*, not *A stick...*) |
-| 2 | Describe the setting | yes - it needs a place word (*barn*, *castle*, *kitchen*...) |
+| 1 | Introduce a character | yes - the subject is a person or an animal (*The fox...*, not *A stick...*) |
+| 2 | Describe the setting | yes - it has a place word (*barn*, *castle*, *kitchen*...) |
 | 3 | Introduce a problem | the player's call |
 | 4 | Something unexpected happens | the player's call |
 | 5-7 | Develop the story | the player's call |
 | 8 | Resolve the problem | the player's call |
 
-A sentence that misses a checked objective is still a correct sentence - it scores and goes on
-the list - but it is not put in the story, and the check card says why (*The setting is where
-the story happens - use a place word, like "barn".*). The objective stays up for the next one.
+**Every sentence the judge accepts goes into the story**, in the order it was written - nothing is
+redone. Meeting the idea earns a small bonus (`points.goal`, 5) and a ⭐ on the checklist; missing it
+is fine, and the check card just says what the idea was (*The idea was: describe the setting. The
+setting is where the story happens - use a place word, like "barn".*).
 
-Each story starts from a **story idea** in `data/stories.json`, picked at random: a title (*The
-Lost Crown*), a line (*A brave knight wants the golden crown back from a grumpy dragon.*) and,
-for each objective, a few of the topic's words (`beats`). While an objective is up, its words
-are shown under it ("Try: dragon, grumpy, crown") and come out on the board more often - one of
-the right answers is one of them whenever one fits. Once sentence 1 has introduced a character,
-that character keeps coming back on the board too, so the story stays about them.
+**The story is the child's own.** No story is picked in advance and none is named - the child
+gives it a title at the end. The first person or animal the story meets becomes its character,
+and the board keeps bringing that character back, so the story stays about them. (Ready-made story ideas - *The Lost Crown*, with a
+few of the topic's words for each sentence - are still in `data/stories.json`; `storyIdeas: true`
+in `js/config.js` turns them back on.)
 
-When all 8 objectives are met, the check card offers **Make a story** or **Keep playing** (a
+After 8 sentences, the check card offers **Make a story** or **Keep playing** (a
 stray arrow key does not skip it). The story screen has the sentences already in the
 **Beginning** (character, setting), the **Middle** (problem, surprise, developing) and the
 **End** (resolution), each tagged with its objective. The player can drag them into a different
@@ -198,6 +199,12 @@ under the cards point out what makes a story of separate sentences sound awkward
 - meeting someone twice - *"A duck..."* when the duck is already in the story: *You already met
   the duck, so now it is "the duck" - "a" is for something new.* with a **Fix it** button;
 - the same joining word twice (*After that... After that...*).
+
+Any sentence can be **changed**, too: ✏️ on a card opens the same builder with that sentence's
+words already in it - ⌫ takes words back, new tiles go on, an end mark finishes it - and the new
+version takes its place, tagged *✏️ changed*; ↺ undoes it. Whatever is built on the story screen
+is checked the way the game checks every sentence: by the rules, and by the AI judge when it is
+on - if the judge turns it down, the builder stays open with its reason.
 
 Sometimes a story needs a sentence the worm never made - something to get from one event to
 the next. **＋** on a card (or **＋ Add a sentence** under a part) opens a little **sentence
@@ -453,13 +460,20 @@ it is good English - "The big fluffy dog ran." has room for one Adjective - and 
 comes from the topics and from longer sentences instead. That keeps every sentence the game can
 make countable and checkable without an internet connection.
 
-**The judge (`tools/judge.py`)** - optional. An AI (Claude) reads each finished sentence the way a
-careful teacher would. It cannot fail a sentence the structure built - every word was checked on
-the way in - but it is a second reader for what word lists cannot foresee: it ticks "Makes sense",
-praises the sentence, or, when it thinks the sentence sounds odd ("The quick bird jumped quickly."
-says the same thing twice), leaves a tip on the card with its own version to try next time.
+**The judge (`tools/judge.py`)** - optional. An AI (Claude, or Google's Gemini) reads each
+finished sentence the way a careful teacher would, and **has the last word**: the rules guide the
+worm word by word, and the judge decides whether the finished sentence counts. It asks two
+questions, matching the two modes:
 
-Without the judge the game works exactly the same, using its rules only.
+- **Does it sound right?** Both modes. A sentence that does not is wrong, with the judge's reason
+  and a fix.
+- **Could it really happen?** Real mode only. Only people and animals feel, think or do things on
+  purpose, an animal only does what it really can, and words have to suit what they describe -
+  *"The pancake looks happy."* and *"The apple tastes big."* are turned down, with a tip (*"The
+  pancake looks warm."*). Fantasy creatures do what they do in stories. Silly mode never asks:
+  there, *"The pancake looks happy!"* is a fine sentence.
+
+Without the judge the game works as it always did: Real mode's strict rules check meaning instead.
 
 ### Turning the judge on
 
@@ -493,6 +507,10 @@ judge talks to Gemini with Python's own standard library:
 export GEMINI_API_KEY=your-gemini-key-here
 ./serve.sh
 ```
+
+`export` only lasts as long as that terminal window. To have the key there every time, put it in
+a file called `.env` in the project folder instead - one line, `GEMINI_API_KEY=your-gemini-key-here`
+- and `./serve.sh` reads it whenever it starts. Git ignores `.env`, so the key is never committed.
 
 The terminal prints `judge: on, using gemini-3.5-flash-lite (Gemini)`. When `GEMINI_API_KEY` is
 set, Gemini is used; `BOOKWORMS_JUDGE_PROVIDER=claude` (or `=gemini`) picks one outright, and

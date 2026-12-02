@@ -478,7 +478,7 @@ BW.Game = class Game {
   startStory() {
     const others = this.starters.filter(s => s !== this.starter);
     this.starter = this.stories && others.length ? BW.rng.pick(others) : null;
-    this.storySlots = [];       // { goal, text } - the sentences that met their objectives
+    this.storySlots = [];       // { goal, text, met } - the story's sentences, in order
     this.hero = null;           // the character from the first sentence
     this.aimBoard();
   }
@@ -494,21 +494,29 @@ BW.Game = class Game {
     this.favor = new Set(BW.Story.wordsFor(this.starter, this.currentGoal(), this.hero));
   }
 
-  /* A finished sentence goes into the story if it meets the objective. If it does not, it
-     still counts as a sentence - the objective just stays up for the next one. Returns what
-     the check card says about it. */
+  /* Every finished sentence goes into the story, in the order it was written - the objective
+     is a suggestion, not a gate. Meeting it earns a little bonus (points.goal) and a gold dot;
+     missing it is fine, and the check card just says what the idea was. The first person or
+     animal the story meets becomes its character, which the board keeps bringing back.
+     Returns what the check card says about it. */
   storyGoal(tokens, text) {
     const goal = this.currentGoal();
     if (!goal) return null;
     const beat = this.starter && this.starter.beats ? this.starter.beats[goal.id] : null;
     const result = BW.Story.meets(this.pack, goal, tokens, beat);
-    if (result.met) {
-      this.storySlots.push({ goal, text });
-      if (result.hero && !this.hero) this.hero = result.hero;
+    this.storySlots.push({ goal, text, met: result.met });
+    if (!this.hero) {
+      const who = BW.Story.subjectOf(this.pack, tokens).find(t => t.pos === 'noun');
+      if (who) this.hero = who.word;
+    }
+    const bonus = result.met ? (this.cfg.points.goal || 0) : 0;
+    if (bonus) {
+      this.score += bonus;
+      if (this.hooks.onEarn) this.hooks.onEarn(bonus);
     }
     this.aimBoard();
-    return { label: goal.label, met: result.met, why: result.why || '',
-             number: this.storySlots.length + (result.met ? 0 : 1), of: this.goals.length };
+    return { label: goal.label, met: result.met, why: result.why || '', bonus,
+             number: this.storySlots.length, of: this.goals.length };
   }
 
   /* The sentences of the story so far, each with its objective. */

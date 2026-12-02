@@ -207,19 +207,22 @@ window.BW = window.BW || {};
     if ($('story-idea').dataset.key === key) return;
     $('story-idea').dataset.key = key;
 
+    // a ready-made idea (js/config.js storyIdeas), or no name: the child names it at the end
     $('story-idea-title').textContent = idea ? idea.emoji + ' ' + idea.title : '📖 Your story';
     $('story-idea-text').textContent = idea ? idea.idea : 'Build it one sentence at a time.';
     const list = $('story-goals');
     list.textContent = '';
+    const slots = game.storySentences();
     game.goals.forEach((g, i) => {
       const li = document.createElement('li');
-      li.className = i < done ? 'done' : i === done ? 'now' : 'todo';
+      // ⭐: written, and its idea met; ✓: written; ←: the one being written now
+      li.className = i < done ? (slots[i].met ? 'done met' : 'done') : i === done ? 'now' : 'todo';
       li.textContent = g.label;
       list.append(li);
     });
 
     $('story-goal-count').textContent = goal ? 'Sentence ' + (done + 1) + ' of ' + game.goals.length : '📖';
-    $('story-goal-label').textContent = goal ? goal.label : 'Your story is ready!';
+    $('story-goal-label').textContent = goal ? 'Idea: ' + goal.label : 'Your story is ready!';
     $('story-goal-ask').textContent = goal ? goal.ask : '';
     const words = $('story-goal-words');
     words.textContent = '';
@@ -336,9 +339,12 @@ window.BW = window.BW || {};
     goal.hidden = checking || !report.goal;
     if (report.goal) {
       goal.className = 'report-goal ' + (report.goal.met ? 'met' : 'missed');
+      // every sentence goes into the story; the idea for it is a suggestion
       goal.textContent = report.goal.met
-        ? '🎯 Story sentence ' + report.goal.number + ' of ' + report.goal.of + ': ' + report.goal.label + ' ✓'
-        : '🎯 Not in your story yet. ' + report.goal.why + ' Try again: ' + report.goal.label + '.';
+        ? '🎯 Story sentence ' + report.goal.number + ' of ' + report.goal.of + ' - ' + report.goal.label +
+          ' ✓' + (report.goal.bonus ? ' +' + report.goal.bonus : '')
+        : '📖 Sentence ' + report.goal.number + ' of ' + report.goal.of + ' is in your story!' +
+          (report.goal.why ? ' (The idea was: ' + report.goal.label.toLowerCase() + '. ' + report.goal.why + ')' : '');
     }
     $('report-after').textContent = checking ? ''
       : report.repeat ? 'You made this one already, so it does not count again. Try a new sentence!'
@@ -517,7 +523,8 @@ window.BW = window.BW || {};
       onSteer: race ? () => race.noteSteer() : null,
       onCrash: race ? () => race.noteCrash() : null
     }, { race: !!live, speed: BW.chooseSpeed(),
-         goals: BW.Story.goalsFrom(stories), starters: BW.Story.startersFor(stories, pack.id) });
+         goals: BW.Story.goalsFrom(stories),
+         starters: BW.CONFIG.storyIdeas ? BW.Story.startersFor(stories, pack.id) : [] });
 
     game.attachInput(window);
     if (live) {
@@ -570,6 +577,7 @@ window.BW = window.BW || {};
       game.storyTime();
       BW.StoryView.open({
         sentences: game.storySentences(),
+        title: starter ? starter.title : '',
         pack,      // for building new sentences on the story screen, by the game's rules
         // the topic's nouns, for the tips ("a duck" when the duck is already in the story),
         // and its determiners, the one kind of word that can be swapped on the story screen

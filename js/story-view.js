@@ -1,4 +1,6 @@
 /* The story screen: the story's sentences, as cards, in a Beginning, a Middle and an End.
+   Any sentence can be changed (✏️): the builder opens with its words, to take apart with ⌫
+   and build again - by the game's rules, and checked by the AI judge when it is on.
    Each sentence was built for an objective (introduce a character, a problem...), so it
    starts out in the part its objective belongs to, tagged with it - and the player can still
    change the order, move a card to another part, or leave it out. A card is dragged (mouse,
@@ -93,9 +95,12 @@ BW.StoryView = (function () {
   /* ---------- building a new sentence ---------- */
 
   /* The builder sits after a card (`after`), or at the top of its part - so it moves along if
-     cards are dragged about while it is open. */
-  function openBuilder(area, after) {
-    st.builder = { area, after, sentence: BW.Grammar.newSentence(st.pack, BW.rng), no: '', hints: false,
+     cards are dragged about while it is open. With `replace`, it takes that card's place
+     instead, starting from its words, and what is built replaces it. */
+  function openBuilder(area, after, replace) {
+    st.builder = { area, after, replace: replace || null,
+                   sentence: replace ? sentenceOf(st.cards[replace].text) : BW.Grammar.newSentence(st.pack, BW.rng),
+                   no: '', hints: false, checking: false,
                    ownOpen: false, ownWord: '', ownPos: 'noun', ownWhy: '' };
     st.picked = null;
     render();
@@ -103,10 +108,27 @@ BW.StoryView = (function () {
     if (box) { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); box.focus(); }
   }
 
+  /* A card's sentence as the builder's starting point: its words, put in one at a time by the
+     same rules - so it can be taken apart with ⌫ and built again. ("an" was "a" on its tile.) */
+  function sentenceOf(text) {
+    const s = BW.Grammar.newSentence(st.pack, BW.rng);
+    for (const raw of text.replace(/[.!?]$/, '').split(' ')) {
+      const word = raw === 'an' ? 'a' : raw === 'An' ? 'A' : raw;
+      const pos = BW.Grammar.posOfWord(st.pack, word);
+      if (!pos || BW.Checker.refuse(st.pack, s, word, pos)) break;
+      s.add(word, pos);
+    }
+    return s;
+  }
+
   /* A tile was tapped: in it goes if it fits where the sentence is up to - the same check the
-     worm makes - and an end mark finishes the sentence, which joins the story right there. */
-  function tap(word, pos) {
+     worm makes - and an end mark finishes the sentence. Then the AI judge reads it, as it reads
+     every sentence in the game (when it is on): if it turns it down, the builder stays open
+     with its reason. Otherwise the sentence joins the story right there - or takes the place
+     of the one being changed. */
+  async function tap(word, pos) {
     const b = st.builder;
+    if (b.checking) return;
     const no = BW.Checker.refuse(st.pack, b.sentence, word, pos);
     if (no) { b.no = no.reason; BW.Sound.hmm(); render(); return; }
     b.no = '';
@@ -118,12 +140,31 @@ BW.StoryView = (function () {
     }
     const report = BW.Checker.check(st.pack, b.sentence, word);
     if (report.verdict !== 'correct') { b.no = report.headline; render(); return; }
+    let verdict = null;
+    if (BW.Judge && BW.Judge.status().state === 'on' && !st.pack.noJudge) {
+      b.checking = true;
+      render();
+      verdict = await BW.Judge.ask(st.pack, b.sentence, BW.CONFIG.judgeWaitMs);
+      if (st.builder !== b) return;          // cancelled while the judge was reading
+      b.checking = false;
+    }
+    const judged = BW.Checker.decide(report, verdict);
+    if (judged.verdict !== 'correct') {
+      b.no = judged.headline + (judged.suggestion ? ' Try: ' + judged.suggestion : '');
+      BW.Sound.hmm();
+      render();
+      return;
+    }
     b.sentence.end(word);
-    const id = 'n' + (++st.made);
     const text = b.sentence.text();
-    st.cards[id] = { id, text, original: text, goal: '', added: true, joiner: '' };
-    const spot = builderSpot();
-    st.places[spot.area].splice(spot.index, 0, id);
+    if (b.replace) {
+      st.cards[b.replace].text = text;     // its first version stays, for ↺
+    } else {
+      const id = 'n' + (++st.made);
+      st.cards[id] = { id, text, original: text, goal: '', added: true, joiner: '' };
+      const spot = builderSpot();
+      st.places[spot.area].splice(spot.index, 0, id);
+    }
     st.builder = null;
     BW.Sound.sentence();
     render();
@@ -188,6 +229,10 @@ BW.StoryView = (function () {
 
   function builderSpot() {
     const b = st.builder;
+    if (b.replace) {
+      const area = areaOf(b.replace);
+      return { area, index: st.places[area].indexOf(b.replace) };
+    }
     const area = b.after && areaOf(b.after) !== 'tray' ? areaOf(b.after) : b.area;
     return { area, index: b.after && area === areaOf(b.after) ? st.places[area].indexOf(b.after) + 1 : 0 };
   }
@@ -205,7 +250,9 @@ BW.StoryView = (function () {
     const li = el('li', 'story-builder');
     li.tabIndex = -1;
     const head = el('header', 'story-part-head');
-    head.append(el('h3', '', '✨ Build a new sentence'), el('small', '', 'Tap the words in order, then an end mark.'));
+    head.append(el('h3', '', b.replace ? '✏️ Change this sentence' : '✨ Build a new sentence'),
+                el('small', '', b.replace ? 'Tap ⌫ to take words back, add new ones, then an end mark.'
+                                          : 'Tap the words in order, then an end mark.'));
     li.append(head);
 
     const line = el('p', 'story-builder-line');
@@ -222,6 +269,7 @@ BW.StoryView = (function () {
     const next = kinds.map(k => (/^[AEIOU]/.test(k) ? 'an ' : 'a ') + k);
     if (s.canEnd()) next.push('an end mark (' + s.endMarks().join(' ') + ') to finish');
     li.append(el('p', 'story-builder-next', next.length ? 'Next: ' + next.join(' or ') : ''));
+    if (b.checking) li.append(el('p', 'story-builder-next', 'The judge is reading it...'));
     if (b.no) li.append(el('p', 'story-builder-no', b.no));
 
     const bank = el('div', 'story-bank');
@@ -345,7 +393,9 @@ BW.StoryView = (function () {
       li.append(sel);
     } else card.joiner = '';
     const body = el('span', 'story-text');
-    if (card.goal || card.added) body.append(el('small', 'story-tag', card.added ? '✨ Your own sentence' : card.goal));
+    const tag = card.added ? '✨ Your own sentence'
+      : [card.goal, card.text !== card.original ? '✏️ changed' : ''].filter(Boolean).join(' · ');
+    if (tag) body.append(el('small', 'story-tag', tag));
     body.append(sentenceEl(card));
     const tip = st.tips.get(id);
     if (tip) {
@@ -363,12 +413,18 @@ BW.StoryView = (function () {
     if (card.text !== card.original) {
       const undo = el('button', 'story-undo', '↺');
       undo.type = 'button';
-      undo.title = 'Back to the worm\'s sentence';
-      undo.setAttribute('aria-label', 'Back to the worm\'s sentence');
+      undo.title = 'Undo the changes to this sentence';
+      undo.setAttribute('aria-label', 'Undo the changes to this sentence');
       undo.addEventListener('click', () => { card.text = card.original; render(); });
       li.append(undo);
     }
     if (area !== 'tray') {
+      const change = el('button', 'story-add', '✏️');
+      change.type = 'button';
+      change.title = 'Change this sentence';
+      change.setAttribute('aria-label', 'Change this sentence');
+      change.addEventListener('click', () => openBuilder(area, null, id));
+      li.append(change);
       const add = el('button', 'story-add', '＋');
       add.type = 'button';
       add.title = 'Add a sentence after this one';
@@ -404,11 +460,13 @@ BW.StoryView = (function () {
       const list = el('ol', 'story-drop');
       list.dataset.area = p.id;
       const spot = st.builder ? builderSpot() : null;
+      const replacing = st.builder && st.builder.replace;
       st.places[p.id].forEach((id, i) => {
-        if (spot && spot.area === p.id && spot.index === i) list.append(builderEl());
+        if (replacing === id) { list.append(builderEl()); return; }      // the builder in its place
+        if (spot && !replacing && spot.area === p.id && spot.index === i) list.append(builderEl());
         list.append(cardEl(id, p.id));
       });
-      if (spot && spot.area === p.id && spot.index >= st.places[p.id].length) list.append(builderEl());
+      if (spot && !replacing && spot.area === p.id && spot.index >= st.places[p.id].length) list.append(builderEl());
       sec.append(head, list);
       if (!spot || spot.area !== p.id) {
         const add = el('button', 'story-add-part', '＋ Add a sentence');
@@ -565,7 +623,7 @@ BW.StoryView = (function () {
   /* sentences: the story's { goal, text }, in order - each goes in its objective's part.
      starter: the story idea, or null. onSave(story) when it is saved, onSkip() when the
      player would rather keep playing. */
-  function open({ sentences, starter, pack, nouns, dets, points, onSave, onSkip }) {
+  function open({ sentences, starter, title, pack, nouns, dets, points, onSave, onSkip }) {
     wire();
     st = { cards: {}, places: { tray: [], beginning: [], middle: [], end: [] }, picked: null, starter,
            pack: pack ? BW.Story.copyPack(pack) : null,      // the player's own words go in this copy
@@ -577,7 +635,7 @@ BW.StoryView = (function () {
       st.cards[id] = { id, text: s.text, original: s.text, goal: s.goal ? s.goal.label : '', joiner: '' };
       st.places[part].push(id);
     });
-    $('story-title').value = starter ? starter.title : '';
+    $('story-title').value = title || (starter ? starter.title : '');
     $('story-idea-line').textContent = starter ? starter.emoji + ' ' + starter.idea : '';
     $('story-idea-line').hidden = !starter;
     showEdit();

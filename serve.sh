@@ -16,6 +16,25 @@ else
   exit 1
 fi
 
+# ---- your own settings: a .env file next to this script --------------------
+# One NAME=value per line - for example the AI judge's key:
+#     GEMINI_API_KEY=your-key-here
+# so it is there every time, without typing "export" in each new terminal. Git ignores
+# .env, so a key in it is never committed. Only the judge's settings are read from it,
+# and their values are never printed.
+if [ -f .env ]; then
+  while IFS='=' read -r name value || [ -n "$name" ]; do
+    name=$(printf '%s' "$name" | tr -d '[:space:]')
+    case "$name" in ''|\#*) continue ;; esac
+    value=$(printf '%s' "$value" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
+                                       -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")
+    case "$name" in
+      GEMINI_API_KEY|ANTHROPIC_API_KEY|BOOKWORMS_*) export "$name=$value" ;;
+    esac
+  done < .env
+  echo "  Read your settings from .env"
+fi
+
 # ---- find a free port ------------------------------------------------------
 PORT=${1:-8000}
 LIMIT=$((PORT + 20))

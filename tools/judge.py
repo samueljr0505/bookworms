@@ -64,6 +64,9 @@ PROVIDER = (os.environ.get("BOOKWORMS_JUDGE_PROVIDER")
 # tier. Effort (Claude) is "low" because this is a short yes-or-no question, and a child is
 # waiting on the answer. Both can be changed without touching the code.
 DEFAULT_MODEL = {"claude": "claude-opus-5-5", "gemini": "gemini-3.5-flash-lite"}
+# How much Gemini thinks before it answers. Its fastest model thinks as little as it can by
+# default, and then trips over things like "She watched her." - "low" is still quick.
+GEMINI_THINKING = os.environ.get("BOOKWORMS_GEMINI_THINKING", "low")
 MODEL = os.environ.get("BOOKWORMS_JUDGE_MODEL") or DEFAULT_MODEL.get(PROVIDER, "claude-opus-5-5")
 EFFORT = os.environ.get("BOOKWORMS_JUDGE_EFFORT", "low")
 # New questions per minute, across everyone playing. Saved answers do not count.
@@ -90,11 +93,23 @@ English, with a subject and a verb, the words in an order that works, nothing mi
 nothing extra, and every word in a form that fits? "A rice is soft" does not sound \
 right: rice is not something you count, so it takes "The" or "My", not "A".
 
-makes_sense: Does it make sense? Do the words fit together in meaning? Children write \
-imaginative sentences, and that is a good thing: a sleepy moon or a singing carrot is \
-fine, because you can picture it. Say it does not make sense only when a word is used \
-in a way its meaning does not allow: "The apple tastes big" (big is a size, not a \
-taste), "The bread smelled soft" (soft is how something feels, not how it smells).
+makes_sense: Could it really happen, in the real world? This is the game's Real mode: a \
+sentence makes sense when it describes something that could actually be true. Only people \
+and animals can feel, think, want, smile, laugh or do things on purpose; a thing or a place \
+cannot ("The pancake looks happy", "The pencil ran to the gym", "The castle was angry" do \
+not make sense). An animal can do what that animal can really do - a dog can run but cannot \
+read; only something with wings can fly. Sizes, tastes, smells and looks have to suit what \
+they describe: "The apple tastes big" does not make sense (big is a size, not a taste), \
+"The bread smelled soft" does not (soft is how something feels). Something small cannot \
+carry something much bigger. Fantasy creatures - dragons, unicorns, wizards, elves, giants, \
+trolls - can do what they do in stories: a dragon flies, a wizard waves a wand. (In Silly mode \
+the game does not ask whether a sentence makes sense, so judge this the Real way always.)
+
+Pronouns: "him", "her", "me", "them" and "us" can be the whole Object on their own, and so \
+can be the end of a sentence or come before an Adverb: "She watched her." and "The dog \
+followed them happily." are complete. Do not read "her" as if a Noun had to come after it \
+("her cat") - that is only when a Noun really does come next. The word-by-word list says \
+which kind of word each one is; trust it.
 
 Judge only the words. The game takes care of capital letters, of choosing "a" or "an", \
 and of the end mark, so ignore those three things.
@@ -119,11 +134,15 @@ Some sentences built from other word lists, and how to judge them:
 "The tiny frog jumped." - sounds right and makes sense.
 "A shiny red ball bounced." - sounds right (two Adjectives are fine) and makes sense.
 "The bus slowly stopped." - sounds right (an Adverb can come before its Verb) and makes sense.
-"The sleepy moon smiled." - sounds right and makes sense: it is imaginative, and you can picture it.
+"The sleepy moon smiled." - sounds right, but does not make sense: the moon cannot be sleepy or smile.
+"The pancake looks happy." - sounds right, but does not make sense: a pancake has no feelings. Try "The pancake looks warm."
+"The dragon flew over the village." - sounds right and makes sense: dragons fly in stories.
 "The frog green jumped." - does not sound right: the Adjective "green" goes before the Noun.
 "My kite flew sang." - does not sound right: two Verbs in a row.
 "A water is cold." - does not sound right: water is not something you count, so it needs "The" or "My".
 "The lemon tastes tall." - sounds right but does not make sense: tall is a height, not a taste.
+"She quietly watched her." - sounds right ("her" is the Object, like "him") and makes sense.
+"They found him under the bridge." - sounds right and makes sense.
 """
 
 SCHEMA = {
@@ -179,7 +198,7 @@ class Gemini:
             "input": prompt,
             "response_format": {"type": "text", "mime_type": "application/json", "schema": schema},
             # the cap counts the model's thinking too, so leave it room
-            "generation_config": {"max_output_tokens": 2048},
+            "generation_config": {"max_output_tokens": 2048, "thinking_level": GEMINI_THINKING},
         }
         request = urllib.request.Request(self.URL, data=json.dumps(body).encode("utf-8"), method="POST",
                                          headers={"x-goog-api-key": self.key,

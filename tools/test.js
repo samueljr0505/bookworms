@@ -1525,7 +1525,7 @@ async function checkStories(index) {
   blocked.add({ title: 'Still works', paragraphs: ['p'] });
   check(blocked.stories.length === 1, 'with storage blocked, a story still lasts as long as the page');
 
-  // a game builds the story one objective at a time
+  // a game builds the story one sentence at a time; each objective is a suggestion
   const starters = S.startersFor(data, 'animals');
   let earned = 0;
   const game = new NS.Game(animals, null, { onEarn: p => { earned += p; } }, { goals, starters });
@@ -1546,26 +1546,27 @@ async function checkStories(index) {
   };
   run(NS.CONFIG.startDelayMs + 100);
   await write(['The', 'dog', 'ran']);
-  check(game.report.goal.met && game.hero === 'dog' && game.currentGoal() === setting,
-        'introducing a character moves on to the setting: ' + JSON.stringify(game.report.goal));
+  check(game.report.goal.met && game.report.goal.bonus === NS.CONFIG.points.goal &&
+        game.hero === 'dog' && game.currentGoal() === setting,
+        'introducing a character earns the bonus and moves on: ' + JSON.stringify(game.report.goal));
   check(game.favor.has('dog'), 'and the character keeps coming back on the board');
   game.carryOn(null);
+  const beforeMiss = game.score;
   await write(['The', 'dog', 'ran']);
-  check(!game.report.goal.met && game.report.goal.why && game.currentGoal() === setting &&
-        game.storySentences().length === 1 && game.finished.length === 2 && game.score > 0,
-        'a sentence with no place still scores, but the setting is still to do');
-  game.carryOn(null);
-  await write(['The', 'dog', 'hid', 'in', 'the', 'barn']);
-  check(game.report.goal.met && game.currentGoal() === problem, 'a place meets the setting');
+  check(!game.report.goal.met && game.report.goal.why && !game.report.goal.bonus && game.currentGoal() === problem &&
+        game.storySentences().length === 2 && game.storySentences()[1].met === false,
+        'a sentence that misses its idea still goes into the story - nothing is redone');
+  check(game.score - beforeMiss === game.report.points, 'it scores as a sentence, without the idea\'s bonus: ' +
+        (game.score - beforeMiss) + ' against ' + game.report.points);
   for (let k = 2; k < goals.length; k++) {
-    check(!game.report.story, 'no story before every objective is met (' + k + ')');
+    check(!game.report.story, 'no story before ' + goals.length + ' sentences (' + k + ')');
     game.carryOn(null);
-    await write(['The', 'dog', 'ran']);
+    await write(k === 2 ? ['The', 'dog', 'hid', 'in', 'the', 'barn'] : ['The', 'dog', 'ran']);
   }
-  check(game.report.story && game.currentGoal() === null, 'the story is offered once every objective is met');
+  check(game.report.story && game.currentGoal() === null, 'the story is offered after ' + goals.length + ' sentences');
   check(game.storySentences().map(s => s.goal.id).join() === goals.map(g => g.id).join() &&
-        game.storySentences()[1].text === 'The dog hid in the barn.',
-        'each sentence comes with its objective, and the missed one is not in the story');
+        game.storySentences()[2].text === 'The dog hid in the barn.',
+        'each sentence comes with its objective, in the order written');
   game.handleKey({ key: 'ArrowUp', preventDefault() {} });
   game.handleKey({ key: 'Enter', preventDefault() {} });
   check(game.mode === 'checked' && game.report.story, 'a stray key does not skip the story offer');
@@ -1574,7 +1575,7 @@ async function checkStories(index) {
   check(game.mode === 'story', 'the story screen is up');
   game.handleKey({ key: 'r', preventDefault() {} });
   game.handleKey({ key: 'p', preventDefault() {} });
-  check(game.mode === 'story' && game.finished.length === goals.length + 1, 'typing a title does not pause or restart the game');
+  check(game.mode === 'story' && game.finished.length === goals.length, 'typing a title does not pause or restart the game');
   const score = game.score;
   earned = 0;
   game.storyDone(NS.CONFIG.points.story);
@@ -1587,11 +1588,9 @@ async function checkStories(index) {
   run(NS.CONFIG.startDelayMs + 100);
   await write(['The', 'cat', 'hid', 'in', 'the', 'barn']);
   check(game.storySentences().length === 1 && game.hero === 'cat' && game.currentGoal() === setting,
-        'one sentence meets one objective, even if it would fit the next one too');
-  game.carryOn(null);
-  await write(['The', 'cat', 'sat', 'in', 'the', 'barn']);
-  for (let k = 2; k < goals.length; k++) { game.carryOn(null); await write(['The', 'cat', 'ran']); }
-  check(game.report.story, 'the second story is offered once its objectives are met');
+        'one sentence is one sentence of the story, even if it would fit the next idea too');
+  for (let k = 1; k < goals.length; k++) { game.carryOn(null); await write(['The', 'cat', 'ran']); }
+  check(game.report.story, 'the second story is offered after ' + goals.length + ' more sentences');
   game.skipStory();
   check(game.mode === 'playing' && game.storySentences().length === 0, '"Keep playing" skips the story and starts a new one');
 
@@ -1631,6 +1630,13 @@ async function checkStories(index) {
   check(!race.stories && race.starter === null && race.currentGoal() === null, 'a class race has no stories');
   const none = new NS.Game(animals, null, {}, { goals, starters: [] });
   check(none.stories && none.starter === null && none.favor.size === 0, 'without story ideas, the objectives still work');
+  for (const w of ['A', 'stick', 'was', 'near', 'the', 'tree']) none.eat({ word: w, pos: NS.Grammar.posOfWord(animals, w), kind: 'word' });
+  none.finishSentence(NS.Checker.check(animals, none.sentence, '.'), '.');
+  check(none.hero === null && none.storySentences().length === 1, 'a stick is no character');
+  none.carryOn(null);
+  for (const w of ['The', 'big', 'fox', 'hid']) none.eat({ word: w, pos: NS.Grammar.posOfWord(animals, w), kind: 'word' });
+  none.finishSentence(NS.Checker.check(animals, none.sentence, '.'), '.');
+  check(none.hero === 'fox' && none.favor.has('fox'), 'the first person or animal in the story becomes its character, whenever it comes');
   console.log('  story checks done');
 }
 

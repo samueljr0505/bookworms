@@ -202,6 +202,7 @@ body.story-open { overflow: hidden; }
 .story-goals li { padding: 1px 0; color: var(--muted); }
 .story-goals li.done { color: var(--good); font-weight: 700; }
 .story-goals li.done::after { content: ' ✓'; }
+.story-goals li.met::after { content: ' ✓ ⭐'; }
 .story-goals li.now { color: #5b3889; font-weight: 900; }
 .story-goals li.now::after { content: ' ←'; }
 
