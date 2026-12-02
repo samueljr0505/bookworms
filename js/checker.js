@@ -501,7 +501,25 @@ window.BW = window.BW || {};
       sense.ok = true;
       sense.note = 'The words fit together.';
     }
-    if (verdict.grammatical && verdict.makes_sense) {
+    // the judge has the last word (js/config.js): wrong to it is wrong, with its reason
+    const decides = !(BW.CONFIG && BW.CONFIG.judgeDecides === false);
+    const order = out.items.find(i => i.id === 'order');
+    if (decides && !verdict.grammatical && order) {
+      order.ok = false;
+      order.note = feedback || 'It does not sound right. Read it out loud.';
+    }
+    if (decides && !verdict.makes_sense && !out.silly) {
+      sense.ok = false;
+      sense.note = feedback || 'The words do not fit together.';
+    }
+    if (decides && (!verdict.grammatical || (!verdict.makes_sense && !out.silly))) {
+      out.judged = true;          // turned down by the judge, not the rules
+      const suggestion = String(verdict.suggestion || '').trim();
+      if (suggestion && suggestion !== report.text) {
+        out.tip = 'One way to fix it:';
+        out.suggestion = suggestion;
+      }
+    } else if (verdict.grammatical && verdict.makes_sense) {
       out.praise = feedback;
     } else if (!verdict.grammatical || !out.silly) {
       // (Silly mode does not have to make sense, so the judge saying so is no tip there)

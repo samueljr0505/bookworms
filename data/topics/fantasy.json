@@ -981,7 +981,7 @@
     ]
   },
   "silly": {
-    "sentenceCount": 1013640225860,
+    "sentenceCount": 2778685081968596,
     "families": {
       "determiner": {
         "label": "Determiner",
@@ -1289,8 +1289,9 @@
     },
     "rules": {
       "adj": "adjective | mood | quality",
+      "adjs": "<adj> <adj>?",
       "anyNoun": "noun | thing | place",
-      "one": "determiner <adj>? <anyNoun>",
+      "one": "determiner <adjs>? <anyNoun>",
       "anything": "<one>",
       "subjectOne": "<anything> | 'He' | 'She' | 'I'",
       "subjectMany": "'They' | 'We'",
@@ -1417,7 +1418,7 @@
           ".",
           "!"
         ],
-        "shape": "<subjectOne> 'was' ( <adj> <at>? | 'a' <adj>? <anyNoun> <at>? | <at> ) | <subjectMany> 'were' ( <adj> <at>? | <at> )"
+        "shape": "<subjectOne> 'was' ( <adj> <at>? | 'a' <adjs>? <anyNoun> <at>? | <at> ) | <subjectMany> 'were' ( <adj> <at>? | <at> )"
       }
     ],
     "clashes": [

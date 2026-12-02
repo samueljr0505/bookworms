@@ -1,4 +1,61 @@
 {
   "about": "Answers from the sentence judge (tools/judge.py), filed under the sentence they are about. The game reads this file, so every sentence here gets the same answer every time - even with no server and no internet. To overrule the judge, change an answer and set \"by\" to \"teacher\": the judge never overwrites a teacher. To have the judge look at a sentence again, delete its entry.",
-  "verdicts": {}
+  "verdicts": {
+    "A rabbit quickly hopped": {
+      "by": "ai",
+      "feedback": "Great job! I love how you used the Adverb quickly to tell us how the rabbit hopped.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "A rabbit quickly hopped over the big hole": {
+      "by": "ai",
+      "feedback": "Great job! I love how you used the word quickly to show how fast the rabbit hopped.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "My big puppy carried my leaf slowly": {
+      "by": "ai",
+      "feedback": "Great job! I love how you added slowly at the end to show how your puppy moved.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "She buried her happily": {
+      "by": "ai",
+      "feedback": "The word her is a Pronoun, but it needs a Noun object like a bone after buried to make sense.",
+      "grammatical": false,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "She buried her bone happily."
+    },
+    "She carried a kitten toward me": {
+      "by": "ai",
+      "feedback": "Great job! I love how you used toward to tell us where the kitten went.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "The rabbit carried me quickly": {
+      "by": "ai",
+      "feedback": "Wonderful sentence! I love how you used the adverb quickly to show how the rabbit moved.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "They quickly chased me": {
+      "by": "ai",
+      "feedback": "Great job! I love how you used the Adverb quickly to show how fast they moved.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    }
+  }
 }

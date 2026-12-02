@@ -7,7 +7,7 @@ window.BW = window.BW || {};
   /* Load the topic the player picked on the home page - or, in a class race, the one the
      teacher picked. Each topic is a set of sentences written out by hand, so everything it
      can produce has been read by a person first. */
-  async function loadPack(topicId, mode) {
+  async function loadPack(topicId, mode, judged) {
     const index = await fetch('data/topics.json').then(r => {
       if (!r.ok) throw new Error('topics.json: HTTP ' + r.status);
       return r.json();
@@ -17,8 +17,9 @@ window.BW = window.BW || {};
       if (!r.ok) throw new Error(topic.file + ': HTTP ' + r.status);
       return r.json();
     });
-    // Real (it has to make sense) or Silly (it only has to sound right), from the home page
-    return BW.Grammar.forMode(pack, mode || BW.chooseMode());
+    // Real (it has to make sense) or Silly (it only has to sound right), from the home page.
+    // With the AI judge on, Real mode's rules only guide, and the judge decides (forMode).
+    return BW.Grammar.forMode(pack, mode || BW.chooseMode(), { judge: judged });
   }
 
   /* Players only ever see the family a part of speech belongs to. The fine-grained
@@ -174,6 +175,7 @@ window.BW = window.BW || {};
     no.textContent = game.refusal ? game.refusal.reason : '';
 
     renderStoryIdea(game);
+    renderFindBanner(game);
 
     $('btn-pause').innerHTML = (game.mode === 'paused' ? 'Resume' : 'Pause') + ' <kbd>P</kbd>';
     $('btn-speed').textContent = 'Speed: ' + BW.CONFIG.speeds[game.speed].label;
@@ -226,12 +228,48 @@ window.BW = window.BW || {};
     for (const w of new Set(help)) words.append(chip(game.pack, w, BW.Grammar.posOfWord(game.pack, w), 'done'));
   }
 
+  /* The Helper button's Banner, on the top edge of the board in place of the strip: "Find a
+     [Noun] or [Adjective]", each kind a chip in its tile colour, and under it the sentence
+     so far with a gap - or, when a word was just refused, why. It pulses each time it changes,
+     and is only drawn again then. */
+  function renderFindBanner(game) {
+    const box = $('find-banner');
+    box.hidden = game.helper !== 'banner';
+    if (box.hidden) return;
+    const look = game.lookFor();
+    const no = game.refusal;
+    const key = look.key + '|' + (no ? no.word + no.reason : '');
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+
+    const line = $('find-line');
+    line.textContent = '';
+    const kinds = look.kinds.slice(0, 3);
+    line.append(kinds.length ? 'Find ' + article(kinds[0].label) : 'Finish with');
+    const chips = kinds.map(k => [k.label, k.color]);
+    if (look.marks.length) chips.push([look.marks.join(' '), posColor(game.pack, 'punctuation')]);
+    chips.forEach(([text, color], i) => {
+      if (i) line.append(Object.assign(document.createElement('span'), { className: 'or', textContent: 'or' }));
+      const chipEl = document.createElement('b');
+      chipEl.className = 'find-chip';
+      chipEl.style.background = color;
+      chipEl.textContent = text;
+      line.append(chipEl);
+    });
+    const sub = $('find-sub');
+    sub.textContent = no ? no.reason : look.sofar ? look.sofar + ' ___' : 'Start a sentence!';
+    box.classList.toggle('refused', !!no);
+    box.classList.remove('pulse');
+    void box.offsetWidth;            // restart the animation
+    box.classList.add('pulse');
+  }
+
   /* ---------- the sentence check card ---------- */
 
   const CHEERS = ['Great sentence!', 'You did it!', 'Super sentence!', 'Nice work!'];
   const BY = {
     rules: 'Checked by the game\'s rules.',
-    judge: 'Checked by the game\'s rules and the AI judge.',
+    judge: 'Checked by the AI judge.',
     teacher: 'Checked by the game\'s rules and your teacher\'s answer key.'
   };
   const ICONS = { ok: '✓', bad: '✗', skip: '–', wait: '•' };
@@ -247,6 +285,7 @@ window.BW = window.BW || {};
 
     $('report-title').textContent = checking ? 'Checking your sentence...'
       : report.repeat ? 'Already on your list!'
+      : report.verdict !== 'correct' ? 'Not quite - try again!'
       : CHEERS[game.finished.length % CHEERS.length];
 
     const line = $('report-sentence');
@@ -283,7 +322,9 @@ window.BW = window.BW || {};
     // the judge's tip, when it thinks the sentence could sound better
     const tip = $('report-tip');
     tip.hidden = checking || !report.tip;
-    tip.textContent = report.tip ? '💡 ' + report.tip + (report.suggestion ? ' Try: ' + report.suggestion : '') : '';
+    tip.textContent = !report.tip ? ''
+      : report.judged ? '💡 ' + report.tip + ' ' + report.suggestion
+      : '💡 ' + report.tip + (report.suggestion ? ' Try: ' + report.suggestion : '');
 
     const streak = $('report-streak');
     streak.hidden = checking || report.repeat || !(report.streak >= 2);
@@ -301,6 +342,7 @@ window.BW = window.BW || {};
     }
     $('report-after').textContent = checking ? ''
       : report.repeat ? 'You made this one already, so it does not count again. Try a new sentence!'
+      : report.verdict !== 'correct' ? 'It does not count yet - your words are back on the board. Build it again!'
       : '+' + report.points + ' points - it is on your list, and saved for the shop!';
     $('report-go').hidden = checking || !!report.story;
     $('report-story').hidden = checking || !report.story;
@@ -310,7 +352,7 @@ window.BW = window.BW || {};
   function renderJudge(status) {
     const silly = BW.game && BW.game.pack.mode === 'silly';
     $('checker-status').textContent = (status.state === 'on'
-      ? 'Sentences are checked by the game\'s rules and an AI judge.'
+      ? 'The rules guide you while you build, and an AI judge checks every finished sentence.'
       : 'Sentences are checked by the game\'s rules.' +
         (status.saved ? ' ' + status.saved + ' saved answers from the judge are used too.' : '')) +
       (silly ? ' Silly mode: a sentence only has to sound right, not make sense.' : '');
@@ -419,9 +461,13 @@ window.BW = window.BW || {};
     const room = live && await live.connect();
     if (live && !room) return;            // sent off to join, or told what went wrong
 
+    // Is the AI judge on? It decides how strict Real mode's rules need to be. Asking is a
+    // quick question to this computer's own server; with no judge, it says so straight away.
+    const judging = await BW.Judge.start();
+
     let pack;
     try {
-      pack = await loadPack(room && room.topic, party ? 'silly' : room && room.mode);
+      pack = await loadPack(room && room.topic, party ? 'silly' : room && room.mode, judging.state === 'on');
       // a word party plays on the words the class wrote (js/party.js)
       if (party) pack = BW.Party.packFor(pack, room.bank);
     } catch (err) {
@@ -453,9 +499,7 @@ window.BW = window.BW || {};
     BW.WormArt.mount($('goal-worm'), () => goalSkin(BW.CONFIG.skin), { segments: 3 });
     renderBank(false);
 
-    // the game does not wait for this - until it answers, the rules check on their own
-    renderJudge(BW.Judge.status());
-    BW.Judge.start().then(renderJudge);
+    renderJudge(judging);
 
     // stories are for playing on your own: a class race or a word party runs on one clock
     const stories = live ? null : await loadStories();
@@ -494,6 +538,25 @@ window.BW = window.BW || {};
       game.setSpeed(next);
       BW.saveSpeed(next);
       $('btn-speed').blur();
+    });
+    // how "Find a Noun!" is shown: a small tag on the worm, a big banner in place of the
+    // strip, or just the strip (js/config.js `helper`) - remembered for next time
+    const HELPERS = { bubble: 'Bubble', banner: 'Banner', bar: 'Bar' };
+    const setHelper = mode => {
+      if (mode === 'popup') mode = 'banner';      // the pop-up became the banner
+      game.helper = HELPERS[mode] ? mode : 'bubble';
+      document.body.classList.toggle('helper-banner', game.helper === 'banner');
+      $('btn-helper').textContent = 'Helper: ' + HELPERS[game.helper];
+      game.notify();
+    };
+    let savedHelper = null;
+    try { savedHelper = localStorage.getItem('bookworms.helper'); } catch (e) { /* no storage */ }
+    setHelper(savedHelper || BW.CONFIG.helper);
+    $('btn-helper').addEventListener('click', () => {
+      const modes = Object.keys(HELPERS);
+      setHelper(modes[(modes.indexOf(game.helper) + 1) % modes.length]);
+      try { localStorage.setItem('bookworms.helper', game.helper); } catch (e) { /* not important */ }
+      $('btn-helper').blur();
     });
     $('btn-hints').addEventListener('click', () => {
       game.showHints = !game.showHints;

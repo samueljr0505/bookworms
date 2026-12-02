@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The sentence judge: a second opinion from Claude on a sentence a child built.
+"""The sentence judge: a second opinion from an AI - Claude, or Google's Gemini - on a
+sentence a child built.
 
 The game checks every sentence itself the moment punctuation is eaten (js/checker.js):
 a capital letter, a Noun, a Verb, and words in an order one of the topic's sentence
@@ -22,12 +23,21 @@ What the judge is sent: the words of the sentence and the topic's word list. Not
 else - no names, nothing about who is playing. Only sentences made entirely of the
 game's own word tiles are accepted, so this cannot be used to ask Claude anything else.
 
-Needs the Anthropic Python SDK and an API key:
+With Claude, it needs the Anthropic Python SDK and an API key:
 
     pip install -r requirements.txt
     export ANTHROPIC_API_KEY=...
 
-Without them the game still works - it checks with its own rules alone.
+With Gemini, it needs only a key from Google AI Studio (aistudio.google.com) - nothing to
+install, and the free tier works:
+
+    export GEMINI_API_KEY=...
+
+When GEMINI_API_KEY is set, Gemini is used (BOOKWORMS_JUDGE_PROVIDER=claude or =gemini
+picks one outright). Google's free tier may use what is sent to improve its products - here
+that is only the words of a sentence and the topic's word list, never who is playing.
+
+Without either, the game still works - it checks with its own rules alone.
 
 Ask about one sentence from the command line (type the words as the tiles show them):
 
@@ -39,15 +49,22 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 STORE = os.path.join(ROOT, "data", "verdicts.json")
 
-# The judge defaults to the most capable model. Effort is "low" because this is a short
-# yes-or-no question, and a child is waiting on the answer. Both can be changed without
-# touching the code.
-MODEL = os.environ.get("BOOKWORMS_JUDGE_MODEL", "claude-opus-5-5")
+# Which AI answers: Gemini when there is a Gemini key, Claude otherwise - or whichever
+# BOOKWORMS_JUDGE_PROVIDER names.
+PROVIDER = (os.environ.get("BOOKWORMS_JUDGE_PROVIDER")
+            or ("gemini" if os.environ.get("GEMINI_API_KEY") else "claude")).strip().lower()
+# The judge defaults to Claude's most capable model, or to Gemini's fastest model on the free
+# tier. Effort (Claude) is "low" because this is a short yes-or-no question, and a child is
+# waiting on the answer. Both can be changed without touching the code.
+DEFAULT_MODEL = {"claude": "claude-opus-5-5", "gemini": "gemini-3.5-flash-lite"}
+MODEL = os.environ.get("BOOKWORMS_JUDGE_MODEL") or DEFAULT_MODEL.get(PROVIDER, "claude-opus-5-5")
 EFFORT = os.environ.get("BOOKWORMS_JUDGE_EFFORT", "low")
 # New questions per minute, across everyone playing. Saved answers do not count.
 PER_MINUTE = int(os.environ.get("BOOKWORMS_JUDGE_PER_MINUTE", "30"))
@@ -134,6 +151,101 @@ class JudgeError(Exception):
     """The judge could not give an answer. The game falls back on its own rules."""
 
 
+class GeminiError(Exception):
+    """Gemini did not answer. `kind` says whether the judge should switch off ("key",
+    "model") or just skip this one ("rate", "bad", "server", "network", "cut")."""
+
+    def __init__(self, kind, message):
+        super().__init__(message)
+        self.kind = kind
+
+
+class Gemini:
+    """Google's Gemini, through its Interactions API, with nothing but the standard library.
+    The key goes in a header - never in the address, and never in a log."""
+
+    URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
+    REVISION = "2026-05-20"
+
+    def __init__(self, key, model, opener=None):
+        self.key, self.model = key, model
+        self.opener = opener or urllib.request.urlopen
+
+    def ask(self, system, prompt, schema):
+        """One question; returns (the answer's text, the model that answered)."""
+        body = {
+            "model": self.model,
+            "system_instruction": system,
+            "input": prompt,
+            "response_format": {"type": "text", "mime_type": "application/json", "schema": schema},
+            # the cap counts the model's thinking too, so leave it room
+            "generation_config": {"max_output_tokens": 2048},
+        }
+        request = urllib.request.Request(self.URL, data=json.dumps(body).encode("utf-8"), method="POST",
+                                         headers={"x-goog-api-key": self.key,
+                                                  "Content-Type": "application/json",
+                                                  "Api-Revision": self.REVISION})
+        try:
+            with self.opener(request, timeout=30) as response:
+                reply = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as err:
+            raise self.failed(err)
+        except (urllib.error.URLError, OSError) as err:
+            raise GeminiError("network", "could not reach Gemini (%s)" % getattr(err, "reason", err))
+        except ValueError:
+            raise GeminiError("bad", "Gemini's reply was not JSON")
+        if reply.get("status") == "incomplete":
+            raise GeminiError("cut", "the answer was cut off")
+        text = self.text_of(reply)
+        if not text:
+            raise GeminiError("bad", "Gemini's reply had no answer in it")
+        return text, reply.get("model") or self.model
+
+    @staticmethod
+    def text_of(reply):
+        """The answer's text: `output_text` if the reply has it, or else the text of the
+        model's last output step."""
+        if isinstance(reply.get("output_text"), str) and reply["output_text"].strip():
+            return reply["output_text"]
+        last = None
+        for step in reply.get("steps") or []:
+            if isinstance(step, dict) and step.get("type") == "model_output":
+                parts = [c.get("text", "") for c in step.get("content") or []
+                         if isinstance(c, dict) and c.get("type") == "text"]
+                if any(parts):
+                    last = "".join(parts)
+        return last
+
+    @staticmethod
+    def failed(err):
+        try:
+            detail = json.loads(err.read().decode("utf-8")).get("error", {}).get("message", "")
+        except Exception:
+            detail = ""
+        code = err.code
+        if code == 401:
+            return GeminiError("key", "the Gemini API key was not accepted")
+        if code == 403:
+            return GeminiError("key", "this Gemini API key is not allowed to use the API" +
+                               (" (%s)" % detail if detail else ""))
+        if code == 404:
+            return GeminiError("model", "the model %s is not available to this Gemini key "
+                                        "(choose another with BOOKWORMS_JUDGE_MODEL)" % MODEL)
+        if code == 429:
+            return GeminiError("rate", "Gemini's free limit was reached for now")
+        if code == 400:
+            return GeminiError("bad", "Gemini turned the request down" + (": " + detail if detail else ""))
+        return GeminiError("server", "Gemini answered with an error (%s)" % code)
+
+
+def gemini_schema(schema):
+    """The answer's shape for Gemini: the same, without "additionalProperties", which not
+    every Gemini schema reader takes."""
+    if isinstance(schema, dict):
+        return {k: gemini_schema(v) for k, v in schema.items() if k != "additionalProperties"}
+    return schema
+
+
 def log(message):
     print("  judge: " + message, file=sys.stderr, flush=True)
 
@@ -161,17 +273,24 @@ def load_topics():
     for entry in index["topics"]:
         with open(os.path.join(ROOT, "data", entry["file"]), encoding="utf-8") as f:
             pack = json.load(f)
-        families = pack.get("families", {})
+        # every word either mode can put on the board: Silly mode - and Real mode while the
+        # judge is on - adds the pronouns ("me", "They") to the topic's own words
+        silly = pack.get("silly", {})
+        families = {**silly.get("families", {}), **pack.get("families", {})}
+        kinds = {**silly.get("pos", {}), **pack["pos"]}
 
         def label(pos):
-            info = pack["pos"].get(pos, {})
+            info = kinds.get(pos, {})
             return families.get(info.get("family"), {}).get("label") or info.get("label") or pos
 
         tiles, bank = {}, {}
-        for pos, words in pack["words"].items():
-            for w in words:
-                tiles[w] = label(pos)
-            bank.setdefault(label(pos), []).extend(words)
+        for source in (pack["words"], silly.get("words", {})):
+            for pos, words in source.items():
+                for w in words:
+                    if w in tiles:
+                        continue
+                    tiles[w] = label(pos)
+                    bank.setdefault(label(pos), []).append(w)
         topics[pack["id"]] = {"name": pack["name"], "tiles": tiles, "bank": bank}
     return topics
 
@@ -241,7 +360,14 @@ class Judge:
         self.fallbacks = True
         self.why = None                   # why the judge is off, when it is
         self.client = client
-        if client is None:
+        if client is None and PROVIDER == "gemini":
+            key = os.environ.get("GEMINI_API_KEY", "").strip()
+            if not key:
+                self.why = "no Gemini API key found (set GEMINI_API_KEY)"
+            else:
+                self.client = Gemini(key, MODEL)
+                log("on, using %s (Gemini). Answers are saved in data/verdicts.json." % MODEL)
+        elif client is None:
             if anthropic is None:
                 self.why = "the anthropic package is not installed (pip install -r requirements.txt)"
             else:
@@ -330,6 +456,34 @@ class Judge:
         bank = "\n".join("- %s: %s" % (label, ", ".join(ws)) for label, ws in topic["bank"].items())
         prompt = ("Topic: %s\nSentence: %s\nWord by word: %s\nWord tiles in this topic:\n%s"
                   % (topic["name"], key, tagged, bank))
+        if isinstance(self.client, Gemini):
+            text, model = self.ask_gemini(prompt)
+        else:
+            text, model = self.ask_claude(prompt)
+        try:
+            answer = json.loads(text)
+        except (TypeError, ValueError):
+            raise JudgeError("the answer was not the JSON that was asked for")
+        if not isinstance(answer, dict):
+            raise JudgeError("the answer was not the JSON that was asked for")
+        return {
+            "grammatical": bool(answer.get("grammatical")),
+            "makes_sense": bool(answer.get("makes_sense")),
+            "feedback": tidy(answer.get("feedback")),
+            "suggestion": tidy(answer.get("suggestion")),
+            "by": "ai",
+            "model": model,
+        }
+
+    def ask_gemini(self, prompt):
+        try:
+            return self.client.ask(SYSTEM, prompt, gemini_schema(SCHEMA))
+        except GeminiError as err:
+            if err.kind in ("key", "model"):
+                self.off(str(err))
+            raise JudgeError(str(err))
+
+    def ask_claude(self, prompt):
         response = self.call({
             "model": MODEL,
             "max_tokens": 4096,          # room for the model's thinking as well as the answer
@@ -342,19 +496,7 @@ class Judge:
             raise JudgeError("the model declined to judge it")
         if response.stop_reason == "max_tokens":
             raise JudgeError("the answer was cut off")
-        text = next((b.text for b in response.content if b.type == "text"), None)
-        try:
-            answer = json.loads(text)
-        except (TypeError, ValueError):
-            raise JudgeError("the answer was not the JSON that was asked for")
-        return {
-            "grammatical": bool(answer.get("grammatical")),
-            "makes_sense": bool(answer.get("makes_sense")),
-            "feedback": tidy(answer.get("feedback")),
-            "suggestion": tidy(answer.get("suggestion")),
-            "by": "ai",
-            "model": response.model,
-        }
+        return next((b.text for b in response.content if b.type == "text"), None), response.model
 
     def call(self, params):
         if anthropic is None:            # a stand-in client, from the tests

@@ -399,3 +399,27 @@ kbd {
 }
 .party-card .pick:hover { border-color: var(--green); }
 .party-card .pick.on { border-color: var(--green); background: #f3faf4; }
+
+/* the Helper button's Banner: "Find a [Noun]" big, on the top edge of the board, in place of
+   the strip (js/main.js renderFindBanner) */
+.helper-banner .sentence-strip { display: none; }
+.find-banner {
+  margin-bottom: -6px; padding: 10px 18px 12px; text-align: center;
+  background: #fff; border: 3px solid var(--good); border-radius: 18px 18px 8px 8px;
+  box-shadow: 0 4px 0 #cfe3d4;
+}
+.find-banner[hidden] { display: none; }
+.find-banner.refused { border-color: var(--bad); box-shadow: 0 4px 0 #ecc7bd; }
+.find-banner.pulse { animation: find-pulse 0.45s ease-out; }
+@keyframes find-pulse { 40% { transform: scale(1.03); } }
+.find-line {
+  margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  font-size: clamp(20px, 2.6vw, 28px); font-weight: 900; color: var(--ink);
+}
+.find-line .or { font-size: 0.7em; color: var(--muted); }
+.find-chip {
+  padding: 2px 14px; border-radius: 999px; color: #20242e;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12);
+}
+.find-sub { margin: 4px 0 0; font-size: 16px; font-weight: 800; color: var(--muted); }
+.find-banner.refused .find-sub { color: var(--bad); }

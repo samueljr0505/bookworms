@@ -68,6 +68,13 @@
       <p id="refusal" class="refusal" aria-live="polite" hidden></p>
     </div>
 
+    <!-- the Helper button's Banner: what to look for next, big, on the top edge of the board,
+         in place of the strip (js/main.js renderFindBanner) -->
+    <div id="find-banner" class="find-banner" hidden aria-live="polite">
+      <p id="find-line" class="find-line"></p>
+      <p id="find-sub" class="find-sub"></p>
+    </div>
+
     <div class="board-wrap">
       <canvas id="board"></canvas>
 
@@ -111,6 +118,7 @@
         <button id="btn-pause">Pause <kbd>P</kbd></button>
         <button id="btn-hints">Hints: off</button>
         <button id="btn-speed" title="Change how fast the worm goes">Speed: Normal</button>
+        <button id="btn-helper" title="How the game shows what to look for next">Helper: Bubble</button>
       </div>
       <a class="btn-link" href="index.html">&larr; Home</a>
     </div>

@@ -204,15 +204,20 @@ def silly_grammar(words):
     """Silly mode: the same sentence shapes, with every word of a kind free to go anywhere
     that kind goes. Any Adjective describes anything, anything can be the subject, and any
     Noun can be carried, eaten or given - "The pencil ate the gym." sounds right, so it is
-    right. Only the grammar is checked: capitals, word order, a / the with "rice", end marks."""
+    right. Only the grammar is checked: capitals, word order, a / the with "rice", end marks.
+
+    These are also Real mode's shapes whenever the AI judge is on (BW.Grammar.forMode): the
+    shapes guide the child, and the judge says whether the finished sentence makes sense.
+    A Noun can have two Adjectives - "my big fluffy puppy"."""
     has = lambda *kinds: all(words.get(k) for k in kinds)
     either = lambda *kinds: " | ".join(k for k in kinds if words.get(k))
     rules = {}
     rules["adj"] = either("adjective", "mood", "quality")
+    rules["adjs"] = "<adj> <adj>?"                  # one Adjective, or two: "big fluffy"
     rules["anyNoun"] = either("noun", "thing", "place")
-    rules["one"] = "determiner <adj>? <anyNoun>"
+    rules["one"] = "determiner <adjs>? <anyNoun>"
     if has("mass"):
-        rules["mass"] = "( 'The' | 'the' | 'My' | 'my' ) <adj>? mass"
+        rules["mass"] = "( 'The' | 'the' | 'My' | 'my' ) <adjs>? mass"
     rules["anything"] = "<one> | <mass>" if has("mass") else "<one>"
     rules["subjectOne"] = "<anything> | 'He' | 'She' | 'I'"
     rules["subjectMany"] = "'They' | 'We'"
@@ -243,7 +248,7 @@ def silly_grammar(words):
         structures.append(("tasting", "Describing sentence", ["Subject", "Verb", "Complement"],
                            "<anything> ( %s ) <adj>" % linking))
     structures.append(("describing", "Describing sentence", ["Subject", "Verb", "Complement", "Modifier?"],
-                       "<subjectOne> 'was' ( <adj> <at>? | 'a' <adj>? <anyNoun> <at>? | <at> )"
+                       "<subjectOne> 'was' ( <adj> <at>? | 'a' <adjs>? <anyNoun> <at>? | <at> )"
                        " | <subjectMany> 'were' ( <adj> <at>? | <at> )"))
     return rules, structures
 

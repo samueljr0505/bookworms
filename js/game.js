@@ -18,6 +18,7 @@ BW.Game = class Game {
     this.board = new BW.Board(this.cfg.grid.cols, this.cfg.grid.rows,
                               text => this.renderer.measureCells(text));
     this.showHints = false;     // teachers turn the dashed outlines on with the Hints button
+    this.helper = this.cfg.helper || 'bubble';   // how "Find a Noun!" is shown (js/config.js)
     this.flash = null;
     this.raf = null;
     this.checkId = 0;
@@ -172,8 +173,35 @@ BW.Game = class Game {
       progress: this.worm.moving ? Math.min(1, this.acc / this.stepMs) : 1,
       flash: this.flash,
       showHints: this.showHints,
+      helper: this.helper,
+      lookFor: this.helper === 'bubble' ? this.lookFor() : null,
+      refusal: this.refusal,
       isTileValid: tile => this.isTileValid(tile)
     };
+  }
+
+  /* What to look for next, for the bubble over the worm's head (js/render.js): each kind of
+     word that fits, in its tile colour, the end marks once the sentence could end, and the
+     last few words so far - "the hungry ___". Worked out once per word eaten, not per frame. */
+  lookFor() {
+    const s = this.sentence;
+    const key = s.tokens.map(t => t.word).join(' ');
+    if (this.looking && this.looking.sentence === s && this.looking.key === key) return this.looking.value;
+    const kinds = new Map();
+    for (const m of s.wants()) {
+      const pos = m.pos || BW.Grammar.posOfWord(this.pack, m.word);
+      const label = this.label(pos);
+      if (!kinds.has(label)) kinds.set(label, this.renderer.posColor(this.pack, pos));
+    }
+    const words = s.displayWords();
+    const value = {
+      kinds: [...kinds].map(([label, color]) => ({ label, color })),
+      marks: s.canEnd() ? s.endMarks() : [],
+      sofar: (words.length > 3 ? '... ' : '') + words.slice(-3).join(' ').replace(/ ,/g, ','),
+      key
+    };
+    this.looking = { sentence: s, key, value };
+    return value;
   }
 
   /* Would the worm eat this tile right now? The hints outline the ones it would. */
@@ -366,6 +394,20 @@ BW.Game = class Game {
     const shape = this.sentence.tokens.map(t => BW.Checker.familyId(this.pack, t.pos));
     this.sentence.end(mark);
     const text = this.sentence.text();
+
+    // The judge turned it down (js/checker.js decide): it does not count. The words drop
+    // back onto the board, so the child can build it again the better way.
+    if (report.verdict !== 'correct') {
+      if (this.hooks.onSentence) this.hooks.onSentence('wrong', text, { shape, mark });
+      BW.Sound.hmm();
+      this.streak = 0;
+      const lost = this.sentence.reset();
+      this.worm.dropCarried();
+      this.sentence = BW.Grammar.newSentence(this.pack, BW.rng);
+      this.refill(lost);
+      this.show({ ...report, points: 0, bonus: 0, streak: 0, goal: null, story: false });
+      return;
+    }
     if (this.hooks.onSentence) this.hooks.onSentence('correct', text, { shape, mark });
 
     // In a class race a sentence already on your list scores nothing, so writing the same

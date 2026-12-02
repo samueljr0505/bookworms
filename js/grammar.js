@@ -667,11 +667,20 @@ window.BW = window.BW || {};
 
   /* A topic as played in Real or Silly mode. Real is the topic as written, with its
      `meaning` section (js/sense.js). Silly swaps in the looser shapes the topic carries in
-     `silly` - any Adjective with any Noun, anything as the subject - and drops the meaning
-     and the clashes about meaning, so only the grammar is checked. */
-  function forMode(pack, mode) {
+     `silly` - any Adjective with any Noun (two, even), anything as the subject, pronouns -
+     and drops the meaning and the clashes about meaning, so only the grammar is checked.
+
+     options.judge: the AI judge is on, and verifies every finished sentence. Then Real mode
+     takes the looser shapes too, so the rules only guide - "My big fluffy puppy carried a
+     leaf behind me!" can be built - and the judge says whether it makes sense. Without the
+     judge, Real mode keeps its strict shapes and meaning list, so nonsense still cannot get
+     through. */
+  function forMode(pack, mode, options) {
     if (mode === 'silly' && pack.silly) {
       return { ...pack, ...pack.silly, meaning: null, mode: 'silly' };
+    }
+    if (options && options.judge && pack.silly) {
+      return { ...pack, ...pack.silly, meaning: null, mode: 'real', loose: true };
     }
     return { ...pack, mode: 'real' };
   }

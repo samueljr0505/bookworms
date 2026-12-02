@@ -46,9 +46,17 @@ BW.CONFIG = {
   checkMs: 900,
   // How long to wait for the judge's note (tools/judge.py) before going on without it.
   judgeWaitMs: 7000,
-  // Ask the judge as soon as the words could be a whole sentence, so its answer is usually
-  // back before the worm reaches a punctuation mark. Costs a few extra questions.
-  judgeEarly: true,
+  // The judge has the last word: a sentence it says does not sound right - or, in Real mode,
+  // does not make sense - does not count, and the child is told why. The rules still guide
+  // the worm word by word, and decide alone whenever the judge cannot answer (no key, no
+  // internet, a free limit reached, too slow). false: the judge only adds tips and praise.
+  judgeDecides: true,
+  // The judge verifies a sentence once it is finished - when a punctuation mark is eaten - so
+  // each sentence is one question, and the rules do the guiding while it is built. true asks
+  // as soon as the words could be a whole sentence instead, so the answer is usually back
+  // before the worm reaches the end mark - but that costs a question for every place the
+  // sentence could have stopped ("The dog ran", then "The dog ran quickly").
+  judgeEarly: false,
 
   // Points come when a sentence is complete: `sentence` for every one, plus `word` for each
   // word in it (0, so every sentence is worth the same - raise it to reward longer ones).
@@ -60,6 +68,15 @@ BW.CONFIG = {
   // Playing on your own, the sentences build a story, one objective each (data/stories.json),
   // and a finished story is worth `points.story` (js/story.js). false turns stories off.
   stories: true,
+
+  // How the game shows what to look for next - children watch the board, not the strip above
+  // it. The Helper button in the game switches between them, and remembers. Neither covers
+  // the board.
+  //   'bubble' - the strip, and a small [Noun] tag riding along with the worm's head
+  //   'banner' - in place of the strip, a big "Find a [Noun]" banner on the top edge of the
+  //              board, with the sentence so far under it (js/main.js)
+  //   'bar'    - just the strip above the board
+  helper: 'bubble',
 
   sound: true
 };

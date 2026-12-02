@@ -25,6 +25,11 @@ Press **Start** and the game asks three questions, one at a time: the **topic**,
   jumped to the field.*), a place takes *the* or *a*, and the words have to suit each other.
   After "The mouse carried the", the worm will not eat "horse": *a horse is too big for a mouse to
   carry.* After "The cat jumped", it will not eat "to": *after "jumped", use "into" or "over".*
+- **With the AI judge on** (see [The sentence checker](#the-sentence-checker)), Real mode's rules
+  only *guide*: it builds with Silly mode's looser shapes - two Adjectives (*my big fluffy
+  puppy*), pronouns (*behind me*), any Preposition after a verb - and the judge decides whether
+  the finished sentence makes sense. Without the judge, Real mode keeps the strict rules above,
+  so nonsense cannot get through.
 - **Silly** - the sentence only has to sound right. Any Adjective goes with any Noun, anything
   can do anything, and pronouns are back, so "The pencil ate the gym." and "They gave him the
   pond." are fine sentences. Capitals, word order, *a* / *the* and repeated words still count.
@@ -90,6 +95,18 @@ what each test proves.
   the next word goes in has a green border and names the kinds of word that fit there ("Adjective
   or Noun"); boxes still to come show the kinds of word they are built from, and optional ones are
   dashed. If your words turn into a different sentence shape the topic knows, it switches to that one.
+- **What to look for, where children are looking.** The **Helper** button switches between:
+  - **Bubble** (the default): a small tag by the worm's head - just *[Noun]*, in the colour of
+    the Noun tiles ("find a green tile"), or *[. !]* once the sentence could end. It is about the
+    size of one word tile, hangs on the side away from where the worm is heading, and pops each
+    time it changes.
+  - **Banner**: in place of the strip, a big *Find a [Noun]* on the top edge of the board, with
+    the sentence so far under it (*The hungry ___*) - or, when a word was refused, why. It pulses
+    each time it changes.
+  - **Bar**: just the strip.
+
+  Nothing is drawn over the board but the little tag. The game remembers the choice, and
+  `helper` in `js/config.js` sets where a new player starts.
 - **The worm only eats a word that fits the next spot** - the right kind of word, with the right
   capital letter, not used already, and (in Real mode) making sense with the words before it.
   Drive into any other word and it is **not eaten**: the tile shakes, a pop-up over the worm says
@@ -466,6 +483,37 @@ Try one sentence from the command line first:
 python3 tools/judge.py animals The quick bird jumped quickly
 ```
 
+### Using a free Gemini key instead
+
+The judge can also ask Google's Gemini. A key from Google AI Studio
+(<https://aistudio.google.com>) works on the free tier, and nothing has to be installed - the
+judge talks to Gemini with Python's own standard library:
+
+```bash
+export GEMINI_API_KEY=your-gemini-key-here
+./serve.sh
+```
+
+The terminal prints `judge: on, using gemini-3.5-flash-lite (Gemini)`. When `GEMINI_API_KEY` is
+set, Gemini is used; `BOOKWORMS_JUDGE_PROVIDER=claude` (or `=gemini`) picks one outright, and
+`BOOKWORMS_JUDGE_MODEL` picks a different Gemini model.
+
+Two things to know about the free tier:
+
+- **Limits.** Google caps free requests per minute and per day (see your project's limits in AI
+  Studio). When the cap is hit, that sentence is checked by the rules alone and the judge keeps
+  going; sentences it has answered before cost nothing, because answers are saved.
+- **Data.** Google's terms say free-tier requests may be used to improve its products and may be
+  read by human reviewers. The judge only ever sends the words of a sentence and the topic's word
+  list - never a name or anything about who is playing - but check with your school before using
+  the free tier with a class. Paid Gemini usage is not used that way.
+
+Try one sentence from the command line:
+
+```bash
+python3 tools/judge.py animals The quick bird jumped quickly
+```
+
 ### What it costs
 
 The judge uses the Claude API, which is pay-as-you-go and billed separately from any Claude.ai
@@ -482,9 +530,11 @@ tries. Things that keep it down:
   more mistakes on subtle meaning calls, so try it on a handful of sentences first.
 - The server asks at most 30 new questions a minute (`BOOKWORMS_JUDGE_PER_MINUTE`), and only about
   sentences made of the game's own word tiles, so nobody can use it to ask anything else.
-- `judgeEarly` in `js/config.js` asks the judge as soon as the words could be a whole sentence, so
-  its note is ready when the worm reaches the punctuation. Turn it off to ask only about
-  finished sentences: fewer questions, slightly longer waits.
+- The judge verifies a sentence once it is finished - when a punctuation mark is eaten - so each
+  new sentence is one question; the card says "The judge is reading it..." for a second or two.
+  `judgeEarly: true` in `js/config.js` asks as soon as the words could be a whole sentence
+  instead, so the answer is usually ready at the end mark, but it costs a question for every place
+  the sentence could have stopped ("The dog ran", then "The dog ran quickly").
 
 ### No API key? Two free options
 

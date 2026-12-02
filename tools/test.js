@@ -701,18 +701,25 @@ function checkDecide() {
   check(r.verdict === 'correct' && r.by === 'judge' && itemOf(r, 'sense').ok === true, 'judge agreeing should pass');
   check(r.headline === 'Lovely describing!' && !r.tip, 'a passing sentence should show the judge\'s praise');
 
-  // the judge has doubts: the sentence the structure built still counts, with a tip
+  // the judge has the last word: a sentence it says makes no sense does not count, with its reason
   const quick = { grammatical: true, makes_sense: false, feedback: 'Quick and quickly say the same thing twice.',
                   suggestion: 'The hungry bird jumped quickly.', by: 'ai' };
   r = NS.Checker.decide(checkOf(['The', 'quick', 'bird', 'jumped', 'quickly'], '.', animals), quick);
-  check(r.verdict === 'correct', 'the judge cannot fail a sentence the structure built, got ' + r.verdict);
-  check(r.tip === quick.feedback && r.suggestion === quick.suggestion, 'the judge\'s doubt should come back as a tip');
-  check(itemOf(r, 'sense').ok === null, 'a judge\'s doubt leaves "Makes sense" for the child to read aloud');
-  check(r.headline === 'That is a complete sentence!', 'a tip is not praise: ' + r.headline);
+  check(r.verdict === 'wrong' && r.judged, 'the judge saying it makes no sense makes it wrong, got ' + r.verdict);
+  check(itemOf(r, 'sense').ok === false && r.headline === quick.feedback, 'its reason is the headline: ' + r.headline);
+  check(r.suggestion === quick.suggestion, 'and its fix is offered');
   r = NS.Checker.decide(checkOf(['A', 'pie', 'was', 'soft'], '.', food),
     { grammatical: false, makes_sense: true, feedback: 'Pretend that sounds odd.', suggestion: 'A pie was soft.', by: 'ai' });
-  check(r.verdict === 'correct' && r.tip === 'Pretend that sounds odd.', 'a grammar doubt is a tip too');
+  check(r.verdict === 'wrong' && itemOf(r, 'order').ok === false && r.headline === 'Pretend that sounds odd.',
+        'the judge saying it does not sound right makes it wrong too');
   check(r.suggestion === '', 'a suggestion that is the sentence itself is not shown');
+
+  // judgeDecides: false - the judge only advises, and the structure's sentence counts
+  NS.CONFIG.judgeDecides = false;
+  r = NS.Checker.decide(checkOf(['The', 'quick', 'bird', 'jumped', 'quickly'], '.', animals), quick);
+  check(r.verdict === 'correct' && r.tip === quick.feedback && itemOf(r, 'sense').ok === null,
+        'with judgeDecides off, a judge\'s doubt is only a tip');
+  NS.CONFIG.judgeDecides = true;
 
   // Silly mode does not have to make sense, so the judge saying so is no tip
   r = NS.Checker.decide(checkOf(['The', 'mouse', 'carried', 'the', 'horse'], '.', loadTopic('animals', 'silly')),
@@ -1216,6 +1223,41 @@ async function checkRace() {
   console.log('  class race checks done');
 }
 
+/* With the AI judge on, Real mode's rules only guide (BW.Grammar.forMode): it takes the looser
+   shapes - two Adjectives, pronouns, any Preposition after a verb - and the judge decides
+   whether the finished sentence makes sense. Without the judge, Real mode stays strict. */
+function checkLooseReal() {
+  console.log('\n=== Real mode with the AI judge on ===');
+  const raw = JSON.parse(fs.readFileSync(path.join(root, 'data/topics/animals.json'), 'utf8'));
+  const build = (p, words) => {
+    const s = NS.Grammar.newSentence(p, NS.rng);
+    for (const w of words) {
+      const pos = NS.Grammar.posOfWord(p, w);
+      const no = pos ? NS.Checker.refuse(p, s, w, pos) : { reason: 'not a word' };
+      if (no) return { refused: w, reason: no.reason };
+      s.add(w, pos);
+    }
+    return { report: NS.Checker.check(p, s, '!') };
+  };
+  const loose = NS.Grammar.forMode(raw, 'real', { judge: true });
+  const strict = NS.Grammar.forMode(raw, 'real');
+  check(loose.mode === 'real' && loose.loose && loose.meaning === null, 'with the judge, Real mode is still Real, without the meaning list');
+  check(strict.mode === 'real' && !strict.loose && strict.meaning, 'without the judge, Real mode keeps its meaning list');
+  const puppy = ['My', 'big', 'fluffy', 'puppy', 'carried', 'a', 'leaf', 'behind', 'me'];
+  let r = build(loose, puppy);
+  check(r.report && r.report.verdict === 'correct', '"My big fluffy puppy carried a leaf behind me!" can be built: ' + JSON.stringify(r.reason || ''));
+  check(r.report && r.report.items.find(i => i.id === 'sense').ok === null, 'and whether it makes sense is left to the judge');
+  r = build(strict, puppy);
+  check(r.refused === 'fluffy', 'without the judge, two Adjectives are still refused: ' + r.refused);
+  r = build(loose, ['The', 'big', 'big', 'dog', 'ran']);
+  check(r.refused === 'big', 'a word said twice is still refused');
+  r = build(loose, ['The', 'big', 'fluffy', 'happy', 'dog', 'ran']);
+  check(r.refused === 'happy', 'three Adjectives is too many: ' + r.refused);
+  r = build(loose, ['The', 'dog', 'the']);
+  check(r.refused === 'the', 'the rules still guide the order of the words');
+  console.log('  loose Real mode checks done');
+}
+
 /* Word parties (js/party.js): a topic's Silly mode with the class's own words in it. The pack
    has to be sound, every topic has to keep its three shapes, and good play has to finish
    correct sentences that use the class's words. */
@@ -1553,6 +1595,38 @@ async function checkStories(index) {
   game.skipStory();
   check(game.mode === 'playing' && game.storySentences().length === 0, '"Keep playing" skips the story and starts a new one');
 
+  // the bubble over the worm's head says what to look for, in the tiles' colours
+  const looker = new NS.Game(animals, null, {}, {});
+  let look = looker.lookFor();
+  check(look.kinds.map(k => k.label).join() === 'Determiner' && look.sofar === '' && !look.marks.length,
+        'a new sentence looks for a Determiner: ' + JSON.stringify(look));
+  looker.eat({ word: 'The', pos: 'determiner', kind: 'word' });
+  look = looker.lookFor();
+  check(look.kinds.map(k => k.label).sort().join() === 'Adjective,Noun' && look.sofar === 'The',
+        'after "The", an Adjective or a Noun: ' + JSON.stringify(look));
+  check(look === looker.lookFor(), 'what to look for is worked out once per word, not every frame');
+  for (const w of ['dog', 'ran']) looker.eat({ word: w, pos: NS.Grammar.posOfWord(animals, w), kind: 'word' });
+  look = looker.lookFor();
+  check(look.marks.join(' ') === '. !' && look.sofar === 'The dog ran', 'once it could end, the end marks too: ' + JSON.stringify(look));
+  for (const w of ['to', 'the']) looker.eat({ word: w, pos: NS.Grammar.posOfWord(animals, w), kind: 'word' });
+  check(looker.lookFor().sofar === '... ran to the', 'only the last few words are shown: ' + looker.lookFor().sofar);
+
+  // a sentence the judge turns down does not count: no points, not in the story, and its
+  // words go back on the board to be built again
+  const said = [];
+  const judged = new NS.Game(animals, null, { onSentence: (v, text) => said.push(v + ': ' + text) }, { goals, starters });
+  for (const w of ['The', 'dog', 'ran']) judged.eat({ word: w, pos: NS.Grammar.posOfWord(animals, w), kind: 'word' });
+  const no = NS.Checker.decide(NS.Checker.check(animals, judged.sentence, '.'),
+    { grammatical: true, makes_sense: false, feedback: 'Pretend that makes no sense.', suggestion: 'The dog sat.', by: 'ai' });
+  judged.finishSentence(no, '.');
+  check(judged.mode === 'checked' && judged.report.verdict === 'wrong' && judged.score === 0 && judged.streak === 0,
+        'a turned-down sentence scores nothing');
+  check(judged.finished.length === 0 && judged.storySentences().length === 0 && judged.currentGoal() === goals[0],
+        'and is not on the list or in the story');
+  check(['The', 'dog', 'ran'].every(w => judged.board.tiles.some(t => t.word === w)) && judged.sentence.tokens.length === 0,
+        'its words are back on the board, and the sentence starts again');
+  check(said.join() === 'wrong: The dog ran.', 'a class race hears it was wrong: ' + said.join());
+
   const race = new NS.Game(animals, null, {}, { race: true, goals, starters });
   check(!race.stories && race.starter === null && race.currentGoal() === null, 'a class race has no stories');
   const none = new NS.Game(animals, null, {}, { goals, starters: [] });
@@ -1573,6 +1647,7 @@ async function checkStories(index) {
       checkThisPack();
     }
   }
+  checkLooseReal();
   checkPartyPacks(index);
   checkRefusalReports();
   checkReport();
