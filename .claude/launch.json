@@ -4,7 +4,7 @@
     {
       "name": "bookworms",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["tools/serve.py"],
+      "runtimeArgs": ["-c", "import os,sys,runpy\nfor line in open('.env'):\n    name, _, value = line.partition('=')\n    name, value = name.strip(), value.strip().strip('\"').strip(\"'\")\n    if name in ('GEMINI_API_KEY', 'ANTHROPIC_API_KEY') or name.startswith('BOOKWORMS_'):\n        os.environ[name] = value\nsys.path.insert(0, os.path.abspath('tools'))\nsys.argv = ['tools/serve.py']\nrunpy.run_path('tools/serve.py', run_name='__main__')"],
       "port": 8000,
       "autoPort": true
     }
