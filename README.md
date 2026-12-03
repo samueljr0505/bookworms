@@ -69,10 +69,10 @@ Bookworms can live online without this computer, in two free places that work to
   only the pages, with no Python server behind it, so it is always on and always quick. Playing on
   your own works fully there (sentences are checked by the game's own rules, plus the judge's
   saved answers).
-- **Render** - <https://bookworms.onrender.com> - runs `tools/serve.py` for class races, word
+- **Render** - <https://bookworms-5wv6.onrender.com> - runs `tools/serve.py` for class races, word
   parties and the AI judge. On GitHub Pages, **Join a class**, **Run a race** and **Run a word
   party** go there by themselves (`js/host.js`), so nobody needs to know it is a second site.
-  Teachers see `bookworms.onrender.com/join.html` as the class link, in place of the
+  Teachers see `bookworms-5wv6.onrender.com/join.html` as the class link, in place of the
   cloudflared one.
 
 Both update by themselves within a few minutes of every push to `main`.

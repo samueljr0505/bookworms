@@ -8,7 +8,7 @@
 
    It runs first, in the <head>, before the page starts asking a server that is not there. */
 (function () {
-  const SERVER = 'https://bookworms.onrender.com';     // the Render server's address
+  const SERVER = 'https://bookworms-5wv6.onrender.com';     // the Render server's address
   if (!/\.github\.io$/i.test(location.hostname)) return;
   const page = location.pathname.split('/').pop();
   const classPage = /^(join|teacher|party|party-teacher)\.html$/.test(page);
