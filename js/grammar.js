@@ -575,18 +575,25 @@ window.BW = window.BW || {};
      `items` are { pos, word } or outline slots ({ pos, literal }). Each comes back as
      { block, fresh }, where `fresh` means it starts a new block rather than carrying on
      the one before it ("gave him | a sword" is two Objects). */
-  const LINKING = ['be', 'taste', 'smell', 'look'];
+  const LINKING = ['be', 'taste', 'smell', 'look', 'seem'];
   function blocksOf(pack, items) {
     const out = [];
     let verb = null;          // the verb, once there is one
     let open = null;          // the block a Determiner or Adjective would carry on
     let complement = false;   // the Complement has been given
+    let joined = false;       // the word before was "and"
     for (const item of items) {
       const fam = familyOf(pack, item.pos);
       let block, fresh = true;
-      if (fam === 'verb') { block = 'Verb'; verb = item; }
+      if (fam === 'verb') {
+        block = 'Verb'; verb = item;
+        // "ran and jumped": the "and" goes with the second Verb, which starts a new Verb block
+        if (joined) { out[out.length - 1] = { block: 'Verb', fresh: true }; fresh = false; }
+      }
       else if (fam === 'adverb') block = 'Modifier';
       else if (!verb) { block = 'Subject'; fresh = !out.length || out[out.length - 1].block !== 'Subject'; }
+      // "the bone and the ball" is one Object: "and" carries on the block it is in
+      else if (fam === 'conjunction') { block = out[out.length - 1].block; fresh = false; }
       else if (fam === 'preposition') {
         block = verb.pos === 'give' ? 'Object' : LINKING.includes(verb.pos) && !complement ? 'Complement' : 'Modifier';
       } else if (open) { block = open; fresh = false; }
@@ -595,6 +602,7 @@ window.BW = window.BW || {};
       if (block === 'Complement') complement = true;
       // a Noun or Pronoun closes its phrase; a Preposition, Determiner or Adjective leaves it open
       open = verb && !['verb', 'adverb'].includes(fam) && roleOf(pack, item.pos) !== 'naming' ? block : null;
+      joined = fam === 'conjunction';
       out.push({ block, fresh });
     }
     return out;

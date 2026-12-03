@@ -1,5 +1,5 @@
 {
-  "about": "Answers from the sentence judge (tools/judge.py), filed under the sentence they are about. The game reads this file, so every sentence here gets the same answer every time - even with no server and no internet. To overrule the judge, change an answer and set \"by\" to \"teacher\": the judge never overwrites a teacher. To have the judge look at a sentence again, delete its entry.",
+  "about": "Answers from the sentence judge (tools/judge.py), filed under the sentence they are about. The game reads this file, so every sentence here gets the same answer every time - even with no server and no internet. To overrule the judge, change an answer and set \"by\" to \"teacher\": the judge never overwrites a teacher. To have the judge look at a sentence again, delete its entry. \"steps\" holds the Story mode answers - does the sentence do its story step (\"fits\") - filed by step, then by sentence, and can be overruled the same way.",
   "verdicts": {
     "A ball chased me": {
       "by": "ai",
@@ -28,6 +28,14 @@
     "He quickly hopped behind her": {
       "by": "ai",
       "feedback": "Great job! I like how you used the Adverb quickly to show how he moved.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "He seemed fluffy": {
+      "by": "ai",
+      "feedback": "Great job! He seemed fluffy sounds just right and makes sense for an animal.",
       "grammatical": true,
       "makes_sense": true,
       "model": "gemini-3.5-flash-lite",
@@ -121,6 +129,14 @@
       "model": "gemini-3.5-flash-lite",
       "suggestion": "She waited under a tree"
     },
+    "The acorn seemed hungry": {
+      "by": "ai",
+      "feedback": "An acorn is a seed, so it cannot be hungry. Great job picking the Adjective!",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "The puppy seemed hungry"
+    },
     "The big bird carried me near the hole happily": {
       "by": "ai",
       "feedback": "Great job! I love how you used happily at the end to show how the bird felt.",
@@ -156,6 +172,14 @@
     "The garden was big": {
       "by": "ai",
       "feedback": "Great job! The word big is a wonderful Adjective to describe the garden.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "The puppy ran and jumped into the pond": {
+      "by": "ai",
+      "feedback": "Great job! I love how you used the Conjunction and to join two Verbs together.",
       "grammatical": true,
       "makes_sense": true,
       "model": "gemini-3.5-flash-lite",

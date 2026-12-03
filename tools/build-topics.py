@@ -70,6 +70,8 @@ FAMILIES = {
                     "color": "#c79ae0", "role": "other"},
     "preposition": {"label": "Preposition", "hint": "where it happened: into, under",
                     "color": "#b8c97a", "role": "other"},
+    "conjunction": {"label": "Conjunction", "hint": "joins words together: and",
+                    "color": "#e6c84f", "role": "other"},
 }
 
 # Every list a topic can fill, and the kind of word a player sees it as.
@@ -93,9 +95,19 @@ FAMILY_OF = {
     "give": "verb",               # gave: someone something, or something to someone
     "be": "verb",                 # was, were
     "taste": "verb", "smell": "verb", "look": "verb",
+    "seem": "verb",               # looked, seemed, felt: what someone was like
     "adverb": "adverb",
     "motionPrep": "preposition",  # into, toward: where something went
     "placePrep": "preposition",   # in, near: where something was
+    "conjunction": "conjunction", # and: joins two words or two actions
+}
+
+# Words that come in only when the AI judge can say whether a sentence makes sense (and in
+# Silly mode, where nothing has to). Real mode without the judge keeps to the topic's own
+# lists, because every word there needs its meaning written down (MEANING, FITS) first.
+JUDGED_WORDS = {
+    "conjunction": ["and"],
+    "seem": ["looked", "seemed", "felt"],
 }
 
 # Shared by every topic. A capital letter starts a sentence and a small one goes in the
@@ -208,9 +220,18 @@ def silly_grammar(words):
 
     These are also Real mode's shapes whenever the AI judge is on (BW.Grammar.forMode): the
     shapes guide the child, and the judge says whether the finished sentence makes sense.
-    A Noun can have two Adjectives - "my big fluffy puppy"."""
+    A Noun can have two Adjectives - "my big fluffy puppy".
+
+    With the judge there to say whether the words make sense, these shapes also let a
+    sentence grow a little further than Real mode's:
+      - "and" joins two Subjects or two Objects: "The cat and the dog ran.",
+        "She found the bone and the ball." (two Subjects take "were", like They and We)
+      - "and" joins two things that happened: "The dog ran and jumped."
+      - two where-phrases: "The duck swam across the pond to the nest."
+      - looked / seemed / felt say what someone was like: "The puppy seemed sleepy." """
     has = lambda *kinds: all(words.get(k) for k in kinds)
     either = lambda *kinds: " | ".join(k for k in kinds if words.get(k))
+    joins = has("conjunction")
     rules = {}
     rules["adj"] = either("adjective", "mood", "quality")
     rules["adjs"] = "<adj> <adj>?"                  # one Adjective, or two: "big fluffy"
@@ -220,33 +241,62 @@ def silly_grammar(words):
         rules["mass"] = "( 'The' | 'the' | 'My' | 'my' ) <adjs>? mass"
     rules["anything"] = "<one> | <mass>" if has("mass") else "<one>"
     rules["subjectOne"] = "<anything> | 'He' | 'She' | 'I'"
-    rules["subjectMany"] = "'They' | 'We'"
+    # two Subjects joined by "and" are many, so they take "were": "The cat and the dog were happy."
+    rules["subjectMany"] = "'They' | 'We'" + (" | <anything> 'and' <anything>" if joins else "")
     rules["subject"] = "<subjectOne> | <subjectMany>"
     rules["someone"] = "<anything> | objectPronoun"
+    # an Object can be two, joined by "and": "found the bone and the ball"
+    rules["someones"] = "<someone> ( 'and' <someone> )?" if joins else "<someone>"
     rules["to"] = "motionPrep <someone>"
     rules["at"] = "placePrep <someone>"
     rules["where"] = "<to> | <at>"
+    # one where-phrase, or two: "across the field to the barn", "in the barn near the pond"
+    rules["wheres"] = "<where> <where>?"
+    rules["ats"] = "<at> <at>?"
 
-    def doing(verb, after):
-        return ("<subject> ( adverb %s %s | %s %s adverb? )" % (verb, after, verb, after)).replace("  ", " ")
+    # What happens, without its Subject. An Adverb can come before the verb or at the end.
+    def acting(verb, after):
+        return ("( adverb %s %s | %s %s adverb? )" % (verb, after, verb, after)).replace("  ", " ")
 
-    structures = []
-    if has("move"):
-        structures.append(("moving", "Action sentence", ["Subject", "Verb", "Modifier?"], doing("move", "<where>?")))
-    if has("stay"):
-        structures.append(("staying", "Action sentence", ["Subject", "Verb", "Modifier?"], doing("stay", "<at>?")))
-    for kind, after in (("take", "<someone> <where>?"), ("push", "<someone> <where>?"),
-                        ("see", "<someone> <at>?"), ("use", "<someone> <at>?")):
-        if has(kind):
-            structures.append((kind, "Object sentence", ["Subject", "Verb", "Object", "Modifier?"], doing(kind, after)))
-    if has("give"):
-        structures.append(("giving", "Giving sentence", ["Subject", "Verb", "Object", "Object?"],
-                           "<subject> adverb? give ( <someone> <someone> | <someone> ( 'to' <someone> )? )"))
+    # The first thing that happened can be long - two Objects, two where-phrases. A second
+    # one, after "and", stays short - one Object, one where-phrase - so the sentence does too.
+    def actions(objs, wheres, ats):
+        out = []
+        if has("move"):
+            out.append(("moving", "Action sentence", ["Subject", "Verb", "Modifier?"], acting("move", wheres + "?")))
+        if has("stay"):
+            out.append(("staying", "Action sentence", ["Subject", "Verb", "Modifier?"], acting("stay", ats + "?")))
+        for kind, after in (("take", objs + " " + wheres + "?"), ("push", objs + " " + wheres + "?"),
+                            ("see", objs + " <at>?"), ("use", objs + " <at>?")):
+            if has(kind):
+                out.append((kind, "Object sentence", ["Subject", "Verb", "Object", "Modifier?"], acting(kind, after)))
+        if has("give"):
+            out.append(("giving", "Giving sentence", ["Subject", "Verb", "Object", "Object?"],
+                        "adverb? give ( <someone> %s | %s ( 'to' <someone> )? )" % (objs, objs)))
+        return out
+
+    acts = actions("<someones>", "<wheres>", "<ats>")
+    more = ""
+    if joins and acts:
+        # "and" adds a second thing that happened: "The dog ran and jumped into the pond."
+        # One named rule per kind ("act-moving"...), so a pack with fewer verbs (a word party,
+        # js/party.js) can keep the kinds it has words for.
+        second = actions("<someone>", "<where>", "<at>")
+        for sid, *_, shape in second:
+            rules["act-" + sid] = shape
+        rules["act"] = " | ".join("<act-%s>" % sid for sid, *_ in second)
+        more = " ( 'and' <act> )?"
+    structures = [(sid, name, blocks, "<subject> %s%s" % (shape, more)) for sid, name, blocks, shape in acts]
+
     linking = either("taste", "smell", "look")
     if linking:
         # "tastes" is singular, so no pronouns here: "I tastes sweet" is not English
         structures.append(("tasting", "Describing sentence", ["Subject", "Verb", "Complement"],
                            "<anything> ( %s ) <adj>" % linking))
+    if has("seem"):
+        # looked, seemed, felt: like "was", but saying how someone or something seemed
+        structures.append(("seeming", "Describing sentence", ["Subject", "Verb", "Complement"],
+                           "<subject> seem <adj>"))
     structures.append(("describing", "Describing sentence", ["Subject", "Verb", "Complement", "Modifier?"],
                        "<subjectOne> 'was' ( <adj> <at>? | 'a' <adjs>? <anyNoun> <at>? | <at> )"
                        " | <subjectMany> 'were' ( <adj> <at>? | <at> )"))
@@ -516,6 +566,66 @@ TOPICS = {
             ["proud", "proudly", "that says the same thing twice"],
             ["heavy", "ball", "a ball is light enough to play with"],
         ],
+    },
+}
+
+
+# More words for each topic, used only when the AI judge is on (and in Silly mode), like
+# JUDGED_WORDS. They go on the end of the topic's own lists. A word may be in only one list
+# of a topic, so build() skips one the topic already has.
+MORE_WORDS = {
+    "animals": {
+        "adjective": ["tiny", "spotted", "muddy"],
+        "mood": ["brave", "playful"],
+        "noun": ["turtle", "frog", "goat", "owl"],
+        "thing": ["feather", "acorn", "blanket"],
+        "place": ["meadow", "stable"],
+        "move": ["swam", "climbed", "flew"],
+        "stay": ["barked", "purred"],
+        "see": ["sniffed"],
+        "adverb": ["loudly", "gently", "proudly"],
+    },
+    "school": {
+        "adjective": ["shy", "proud"],
+        "quality": ["shiny", "messy"],
+        "noun": ["principal", "artist", "coach"],
+        "thing": ["ruler", "marker", "eraser", "poster"],
+        "place": ["cafeteria", "bus"],
+        "move": ["marched", "tiptoed"],
+        "stay": ["giggled", "cheered"],
+        "use": ["drew", "colored"],
+        "adverb": ["proudly", "loudly", "neatly"],
+    },
+    "food": {
+        "quality": ["juicy", "spicy", "salty"],
+        "noun": ["waiter", "grandma", "cook"],
+        "thing": ["banana", "muffin", "taco", "cupcake"],
+        "mass": ["pasta", "honey"],
+        "place": ["farm", "oven"],
+        "move": ["skipped"],
+        "use": ["mixed", "sliced", "peeled", "shared"],
+        "adverb": ["gently", "proudly"],
+    },
+    "fantasy": {
+        "adjective": ["dark", "glowing"],
+        "mood": ["fierce", "clever"],
+        "noun": ["fairy", "mermaid", "goblin", "ogre"],
+        "thing": ["lantern", "key", "cloak", "egg"],
+        "place": ["dungeon", "bridge", "island"],
+        "move": ["sailed", "galloped", "climbed"],
+        "stay": ["danced", "whispered"],
+        "use": ["opened", "drank"],
+        "adverb": ["loudly", "carefully", "secretly"],
+    },
+    "sports": {
+        "mood": ["excited", "calm"],
+        "noun": ["captain", "team", "skater"],
+        "thing": ["racket", "jersey", "puck", "skateboard"],
+        "place": ["rink", "park"],
+        "move": ["skated", "sprinted", "hopped"],
+        "stay": ["shouted", "practiced"],
+        "see": ["spotted"],
+        "adverb": ["loudly", "bravely", "fairly"],
     },
 }
 
@@ -863,6 +973,16 @@ def build():
         real_words["be"] = ["was"]
         rules, structures = grammar(real_words, topic.get("rules"), topic.get("structures", ()))
         total = sum(shapes.count(shapes.parse(shape, rules), real_words) for *_, shape in structures)
+        # Silly mode, and Real mode with the judge on, get the extra words too
+        have = {w for ws in words.values() for w in ws}
+        words = {k: list(v) for k, v in words.items()}
+        for extra in (JUDGED_WORDS, MORE_WORDS.get(tid, {})):
+            for kind, ws in extra.items():
+                for w in ws:
+                    if w in have:
+                        continue  # already a tile (e.g. food's own "looked") - a word lives in one list
+                    words.setdefault(kind, []).append(w)
+                    have.add(w)
         silly_rules, silly_structures = silly_grammar(words)
         silly_total = sum(shapes.count(shapes.parse(shape, silly_rules), words) for *_, shape in silly_structures)
         meaning = MEANING.get(tid, {})

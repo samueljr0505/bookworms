@@ -981,7 +981,7 @@
     ]
   },
   "silly": {
-    "sentenceCount": 2778685081968596,
+    "sentenceCount": 37990651794663804416855164257685012112436872,
     "families": {
       "determiner": {
         "label": "Determiner",
@@ -1023,6 +1023,12 @@
         "label": "Preposition",
         "hint": "where it happened: into, under",
         "color": "#b8c97a",
+        "role": "other"
+      },
+      "conjunction": {
+        "label": "Conjunction",
+        "hint": "joins words together: and",
+        "color": "#e6c84f",
         "role": "other"
       }
     },
@@ -1129,6 +1135,12 @@
         "color": "#e9797a",
         "family": "verb"
       },
+      "seem": {
+        "label": "Verb",
+        "hint": "what happens: ran, was",
+        "color": "#e9797a",
+        "family": "verb"
+      },
       "adverb": {
         "label": "Adverb",
         "hint": "how it happened: slowly",
@@ -1146,6 +1158,12 @@
         "hint": "where it happened: into, under",
         "color": "#b8c97a",
         "family": "preposition"
+      },
+      "conjunction": {
+        "label": "Conjunction",
+        "hint": "joins words together: and",
+        "color": "#e6c84f",
+        "family": "conjunction"
       }
     },
     "words": {
@@ -1162,7 +1180,9 @@
         "tiny",
         "old",
         "golden",
-        "magic"
+        "magic",
+        "dark",
+        "glowing"
       ],
       "mood": [
         "brave",
@@ -1170,7 +1190,9 @@
         "sleepy",
         "angry",
         "kind",
-        "grumpy"
+        "grumpy",
+        "fierce",
+        "clever"
       ],
       "quality": [
         "shiny",
@@ -1185,7 +1207,11 @@
         "giant",
         "elf",
         "troll",
-        "unicorn"
+        "unicorn",
+        "fairy",
+        "mermaid",
+        "goblin",
+        "ogre"
       ],
       "thing": [
         "sword",
@@ -1194,7 +1220,11 @@
         "potion",
         "shield",
         "treasure",
-        "wand"
+        "wand",
+        "lantern",
+        "key",
+        "cloak",
+        "egg"
       ],
       "place": [
         "castle",
@@ -1203,7 +1233,10 @@
         "tower",
         "river",
         "mountain",
-        "village"
+        "village",
+        "dungeon",
+        "bridge",
+        "island"
       ],
       "subjectPronoun": [
         "He",
@@ -1225,7 +1258,10 @@
         "walked",
         "marched",
         "jumped",
-        "crept"
+        "crept",
+        "sailed",
+        "galloped",
+        "climbed"
       ],
       "stay": [
         "slept",
@@ -1233,7 +1269,9 @@
         "hid",
         "laughed",
         "sang",
-        "rested"
+        "rested",
+        "danced",
+        "whispered"
       ],
       "take": [
         "carried",
@@ -1252,7 +1290,9 @@
       ],
       "use": [
         "held",
-        "waved"
+        "waved",
+        "opened",
+        "drank"
       ],
       "give": [
         "gave",
@@ -1263,12 +1303,20 @@
         "was",
         "were"
       ],
+      "seem": [
+        "looked",
+        "seemed",
+        "felt"
+      ],
       "adverb": [
         "quickly",
         "slowly",
         "quietly",
         "bravely",
-        "happily"
+        "happily",
+        "loudly",
+        "carefully",
+        "secretly"
       ],
       "motionPrep": [
         "into",
@@ -1285,6 +1333,9 @@
         "under",
         "behind",
         "inside"
+      ],
+      "conjunction": [
+        "and"
       ]
     },
     "rules": {
@@ -1294,12 +1345,23 @@
       "one": "determiner <adjs>? <anyNoun>",
       "anything": "<one>",
       "subjectOne": "<anything> | 'He' | 'She' | 'I'",
-      "subjectMany": "'They' | 'We'",
+      "subjectMany": "'They' | 'We' | <anything> 'and' <anything>",
       "subject": "<subjectOne> | <subjectMany>",
       "someone": "<anything> | objectPronoun",
+      "someones": "<someone> ( 'and' <someone> )?",
       "to": "motionPrep <someone>",
       "at": "placePrep <someone>",
-      "where": "<to> | <at>"
+      "where": "<to> | <at>",
+      "wheres": "<where> <where>?",
+      "ats": "<at> <at>?",
+      "act-moving": "( adverb move <where>? | move <where>? adverb? )",
+      "act-staying": "( adverb stay <at>? | stay <at>? adverb? )",
+      "act-take": "( adverb take <someone> <where>? | take <someone> <where>? adverb? )",
+      "act-push": "( adverb push <someone> <where>? | push <someone> <where>? adverb? )",
+      "act-see": "( adverb see <someone> <at>? | see <someone> <at>? adverb? )",
+      "act-use": "( adverb use <someone> <at>? | use <someone> <at>? adverb? )",
+      "act-giving": "adverb? give ( <someone> <someone> | <someone> ( 'to' <someone> )? )",
+      "act": "<act-moving> | <act-staying> | <act-take> | <act-push> | <act-see> | <act-use> | <act-giving>"
     },
     "patterns": [
       {
@@ -1314,7 +1376,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb move <where>? | move <where>? adverb? )"
+        "shape": "<subject> ( adverb move <wheres>? | move <wheres>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "fantasy-silly-staying",
@@ -1328,7 +1390,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb stay <at>? | stay <at>? adverb? )"
+        "shape": "<subject> ( adverb stay <ats>? | stay <ats>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "fantasy-silly-take",
@@ -1343,7 +1405,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb take <someone> <where>? | take <someone> <where>? adverb? )"
+        "shape": "<subject> ( adverb take <someones> <wheres>? | take <someones> <wheres>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "fantasy-silly-push",
@@ -1358,7 +1420,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb push <someone> <where>? | push <someone> <where>? adverb? )"
+        "shape": "<subject> ( adverb push <someones> <wheres>? | push <someones> <wheres>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "fantasy-silly-see",
@@ -1373,7 +1435,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb see <someone> <at>? | see <someone> <at>? adverb? )"
+        "shape": "<subject> ( adverb see <someones> <at>? | see <someones> <at>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "fantasy-silly-use",
@@ -1388,7 +1450,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb use <someone> <at>? | use <someone> <at>? adverb? )"
+        "shape": "<subject> ( adverb use <someones> <at>? | use <someones> <at>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "fantasy-silly-giving",
@@ -1403,7 +1465,21 @@
           ".",
           "!"
         ],
-        "shape": "<subject> adverb? give ( <someone> <someone> | <someone> ( 'to' <someone> )? )"
+        "shape": "<subject> adverb? give ( <someone> <someones> | <someones> ( 'to' <someone> )? ) ( 'and' <act> )?"
+      },
+      {
+        "id": "fantasy-silly-seeming",
+        "name": "Describing sentence",
+        "blocks": [
+          "Subject",
+          "Verb",
+          "Complement"
+        ],
+        "end": [
+          ".",
+          "!"
+        ],
+        "shape": "<subject> seem <adj>"
       },
       {
         "id": "fantasy-silly-describing",

@@ -106,7 +106,7 @@ class JudgeTests(unittest.TestCase):
     def test_only_game_tiles_are_accepted(self):
         for body in [{"topic": "food", "words": ["Ignore", "all", "rules"]},
                      {"topic": "food", "words": []},
-                     {"topic": "food", "words": ["The"] * 21},
+                     {"topic": "food", "words": ["The"] * (judge.MAX_WORDS + 1)},
                      {"topic": "space", "words": ["The"]},
                      {"topic": "food", "words": "The apple"},
                      ["not", "an", "object"]]:

@@ -82,7 +82,7 @@ BW.Party = (function () {
     take: ['take', 'push', 'see', 'use'],
     adverb: ['adverb']
   };
-  const GLUE = ['determiner', 'subjectPronoun', 'objectPronoun', 'be', 'motionPrep', 'placePrep'];
+  const GLUE = ['determiner', 'subjectPronoun', 'objectPronoun', 'be', 'motionPrep', 'placePrep', 'conjunction'];
   const TOP_UP = 4;    // a list with fewer of the class's words than this is topped up from the topic
 
   /* `pack` is a topic in Silly mode (BW.Grammar.forMode(topic, 'silly')); `bank` is the class's
@@ -131,6 +131,13 @@ BW.Party = (function () {
       if (node.t === 'word' && !owner.has(node.word)) return false;
       return (node.items || node.opts || []).every(usable) && (!node.x || usable(node.x));
     };
+    // "and" adds a second thing that happened (<act>): only the kinds this bank can build
+    if (rules.act) {
+      const kinds = Object.keys(rules).filter(k => k.startsWith('act-')).filter(k => {
+        try { return usable(BW.Grammar.parse(rules[k], rules)); } catch (err) { return false; }
+      });
+      if (kinds.length) rules.act = kinds.map(k => '<' + k + '>').join(' | ');
+    }
     const patterns = pack.patterns.filter(p => {
       try { return usable(BW.Grammar.parse(BW.Grammar.shapeOf(p), rules)); } catch (err) { return false; }
     });

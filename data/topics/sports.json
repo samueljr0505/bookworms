@@ -933,7 +933,7 @@
     ]
   },
   "silly": {
-    "sentenceCount": 1662422849943502,
+    "sentenceCount": 1014714292281042813302152126964968972561890,
     "families": {
       "determiner": {
         "label": "Determiner",
@@ -975,6 +975,12 @@
         "label": "Preposition",
         "hint": "where it happened: into, under",
         "color": "#b8c97a",
+        "role": "other"
+      },
+      "conjunction": {
+        "label": "Conjunction",
+        "hint": "joins words together: and",
+        "color": "#e6c84f",
         "role": "other"
       }
     },
@@ -1081,6 +1087,12 @@
         "color": "#e9797a",
         "family": "verb"
       },
+      "seem": {
+        "label": "Verb",
+        "hint": "what happens: ran, was",
+        "color": "#e9797a",
+        "family": "verb"
+      },
       "adverb": {
         "label": "Adverb",
         "hint": "how it happened: slowly",
@@ -1098,6 +1110,12 @@
         "hint": "where it happened: into, under",
         "color": "#b8c97a",
         "family": "preposition"
+      },
+      "conjunction": {
+        "label": "Conjunction",
+        "hint": "joins words together: and",
+        "color": "#e6c84f",
+        "family": "conjunction"
       }
     },
     "words": {
@@ -1122,7 +1140,9 @@
         "tired",
         "happy",
         "proud",
-        "nervous"
+        "nervous",
+        "excited",
+        "calm"
       ],
       "quality": [
         "shiny",
@@ -1135,7 +1155,10 @@
         "swimmer",
         "goalie",
         "referee",
-        "fan"
+        "fan",
+        "captain",
+        "team",
+        "skater"
       ],
       "thing": [
         "ball",
@@ -1144,7 +1167,11 @@
         "trophy",
         "medal",
         "whistle",
-        "glove"
+        "glove",
+        "racket",
+        "jersey",
+        "puck",
+        "skateboard"
       ],
       "place": [
         "field",
@@ -1153,7 +1180,9 @@
         "pool",
         "track",
         "net",
-        "stadium"
+        "stadium",
+        "rink",
+        "park"
       ],
       "subjectPronoun": [
         "He",
@@ -1175,7 +1204,10 @@
         "raced",
         "swam",
         "slid",
-        "dashed"
+        "dashed",
+        "skated",
+        "sprinted",
+        "hopped"
       ],
       "stay": [
         "waited",
@@ -1183,7 +1215,9 @@
         "rested",
         "clapped",
         "stretched",
-        "laughed"
+        "laughed",
+        "shouted",
+        "practiced"
       ],
       "take": [
         "chased",
@@ -1199,7 +1233,8 @@
       "see": [
         "found",
         "watched",
-        "guarded"
+        "guarded",
+        "spotted"
       ],
       "use": [
         "held",
@@ -1216,12 +1251,20 @@
         "was",
         "were"
       ],
+      "seem": [
+        "looked",
+        "seemed",
+        "felt"
+      ],
       "adverb": [
         "quickly",
         "slowly",
         "proudly",
         "carefully",
-        "happily"
+        "happily",
+        "loudly",
+        "bravely",
+        "fairly"
       ],
       "motionPrep": [
         "into",
@@ -1236,6 +1279,9 @@
         "near",
         "on",
         "at"
+      ],
+      "conjunction": [
+        "and"
       ]
     },
     "rules": {
@@ -1245,12 +1291,23 @@
       "one": "determiner <adjs>? <anyNoun>",
       "anything": "<one>",
       "subjectOne": "<anything> | 'He' | 'She' | 'I'",
-      "subjectMany": "'They' | 'We'",
+      "subjectMany": "'They' | 'We' | <anything> 'and' <anything>",
       "subject": "<subjectOne> | <subjectMany>",
       "someone": "<anything> | objectPronoun",
+      "someones": "<someone> ( 'and' <someone> )?",
       "to": "motionPrep <someone>",
       "at": "placePrep <someone>",
-      "where": "<to> | <at>"
+      "where": "<to> | <at>",
+      "wheres": "<where> <where>?",
+      "ats": "<at> <at>?",
+      "act-moving": "( adverb move <where>? | move <where>? adverb? )",
+      "act-staying": "( adverb stay <at>? | stay <at>? adverb? )",
+      "act-take": "( adverb take <someone> <where>? | take <someone> <where>? adverb? )",
+      "act-push": "( adverb push <someone> <where>? | push <someone> <where>? adverb? )",
+      "act-see": "( adverb see <someone> <at>? | see <someone> <at>? adverb? )",
+      "act-use": "( adverb use <someone> <at>? | use <someone> <at>? adverb? )",
+      "act-giving": "adverb? give ( <someone> <someone> | <someone> ( 'to' <someone> )? )",
+      "act": "<act-moving> | <act-staying> | <act-take> | <act-push> | <act-see> | <act-use> | <act-giving>"
     },
     "patterns": [
       {
@@ -1265,7 +1322,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb move <where>? | move <where>? adverb? )"
+        "shape": "<subject> ( adverb move <wheres>? | move <wheres>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "sports-silly-staying",
@@ -1279,7 +1336,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb stay <at>? | stay <at>? adverb? )"
+        "shape": "<subject> ( adverb stay <ats>? | stay <ats>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "sports-silly-take",
@@ -1294,7 +1351,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb take <someone> <where>? | take <someone> <where>? adverb? )"
+        "shape": "<subject> ( adverb take <someones> <wheres>? | take <someones> <wheres>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "sports-silly-push",
@@ -1309,7 +1366,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb push <someone> <where>? | push <someone> <where>? adverb? )"
+        "shape": "<subject> ( adverb push <someones> <wheres>? | push <someones> <wheres>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "sports-silly-see",
@@ -1324,7 +1381,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb see <someone> <at>? | see <someone> <at>? adverb? )"
+        "shape": "<subject> ( adverb see <someones> <at>? | see <someones> <at>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "sports-silly-use",
@@ -1339,7 +1396,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb use <someone> <at>? | use <someone> <at>? adverb? )"
+        "shape": "<subject> ( adverb use <someones> <at>? | use <someones> <at>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "sports-silly-giving",
@@ -1354,7 +1411,21 @@
           ".",
           "!"
         ],
-        "shape": "<subject> adverb? give ( <someone> <someone> | <someone> ( 'to' <someone> )? )"
+        "shape": "<subject> adverb? give ( <someone> <someones> | <someones> ( 'to' <someone> )? ) ( 'and' <act> )?"
+      },
+      {
+        "id": "sports-silly-seeming",
+        "name": "Describing sentence",
+        "blocks": [
+          "Subject",
+          "Verb",
+          "Complement"
+        ],
+        "end": [
+          ".",
+          "!"
+        ],
+        "shape": "<subject> seem <adj>"
       },
       {
         "id": "sports-silly-describing",

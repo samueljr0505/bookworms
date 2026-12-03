@@ -83,7 +83,8 @@ EFFORT = os.environ.get("BOOKWORMS_JUDGE_EFFORT", "low")
 # New questions per minute, across everyone playing. Saved answers do not count.
 # Gemini's free tier allows 15 a minute, so the judge stops there rather than be turned down.
 PER_MINUTE = int(os.environ.get("BOOKWORMS_JUDGE_PER_MINUTE") or (15 if PROVIDER == "gemini" else 30))
-MAX_WORDS = 20
+# Sentences can join two Subjects, two Objects or two actions with "and", so allow room.
+MAX_WORDS = 26
 # If the model declines a request, the API retries it on a model Anthropic picks for that
 # kind of decline, instead of handing back no answer at all.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -135,7 +136,7 @@ Then write to the child:
 - feedback: one or two short sentences, 25 words at most, that an eight-year-old can \
 read. If something is wrong, name the word that is the problem and say why, using the \
 game's names for kinds of word: Determiner, Adjective, Noun, Pronoun, Verb, Adverb, \
-Preposition - and its names for the parts of a sentence: Subject, Verb, Object, \
+Preposition, Conjunction - and its names for the parts of a sentence: Subject, Verb, Object, \
 Modifier, Complement. If it is right, praise one specific thing in it. Be warm; never \
 scold.
 - suggestion: if the sentence is wrong, a corrected sentence that keeps the child's \
@@ -155,6 +156,13 @@ Some sentences built from other word lists, and how to judge them:
 "The lemon tastes tall." - sounds right but does not make sense: tall is a height, not a taste.
 "She quietly watched her." - sounds right ("her" is the Object, like "him") and makes sense.
 "They found him under the bridge." - sounds right and makes sense.
+"The cat and the dog were sleepy." - sounds right (two Subjects joined by "and" take "were") and makes sense.
+"The cat and the dog was sleepy." - does not sound right: two Subjects need "were", not "was".
+"The puppy ran and jumped into the pond." - sounds right (the Conjunction "and" joins two Verbs) and makes sense.
+"She found the bone and the ball." - sounds right and makes sense.
+"The duck swam across the pond to the nest." - sounds right (two where-phrases are fine) and makes sense.
+"The kitten seemed sleepy." - sounds right and makes sense.
+"The rock felt happy." - sounds right, but does not make sense: a rock has no feelings.
 """
 
 SCHEMA = {

@@ -919,7 +919,7 @@
     ]
   },
   "silly": {
-    "sentenceCount": 329269270060958,
+    "sentenceCount": 944131207124128279777775812053227113792378,
     "families": {
       "determiner": {
         "label": "Determiner",
@@ -961,6 +961,12 @@
         "label": "Preposition",
         "hint": "where it happened: into, under",
         "color": "#b8c97a",
+        "role": "other"
+      },
+      "conjunction": {
+        "label": "Conjunction",
+        "hint": "joins words together: and",
+        "color": "#e6c84f",
         "role": "other"
       }
     },
@@ -1061,6 +1067,12 @@
         "color": "#e9797a",
         "family": "verb"
       },
+      "seem": {
+        "label": "Verb",
+        "hint": "what happens: ran, was",
+        "color": "#e9797a",
+        "family": "verb"
+      },
       "adverb": {
         "label": "Adverb",
         "hint": "how it happened: slowly",
@@ -1078,6 +1090,12 @@
         "hint": "where it happened: into, under",
         "color": "#b8c97a",
         "family": "preposition"
+      },
+      "conjunction": {
+        "label": "Conjunction",
+        "hint": "joins words together: and",
+        "color": "#e6c84f",
+        "family": "conjunction"
       }
     },
     "words": {
@@ -1093,7 +1111,10 @@
         "big",
         "small",
         "brown",
-        "grey"
+        "grey",
+        "tiny",
+        "spotted",
+        "muddy"
       ],
       "mood": [
         "fluffy",
@@ -1101,7 +1122,9 @@
         "sleepy",
         "quick",
         "noisy",
-        "happy"
+        "happy",
+        "brave",
+        "playful"
       ],
       "noun": [
         "cat",
@@ -1113,7 +1136,11 @@
         "puppy",
         "kitten",
         "fox",
-        "bird"
+        "bird",
+        "turtle",
+        "frog",
+        "goat",
+        "owl"
       ],
       "thing": [
         "bone",
@@ -1121,7 +1148,10 @@
         "stick",
         "carrot",
         "toy",
-        "leaf"
+        "leaf",
+        "feather",
+        "acorn",
+        "blanket"
       ],
       "place": [
         "barn",
@@ -1130,7 +1160,9 @@
         "garden",
         "tree",
         "hole",
-        "nest"
+        "nest",
+        "meadow",
+        "stable"
       ],
       "subjectPronoun": [
         "He",
@@ -1152,7 +1184,10 @@
         "walked",
         "hopped",
         "raced",
-        "crawled"
+        "crawled",
+        "swam",
+        "climbed",
+        "flew"
       ],
       "stay": [
         "hid",
@@ -1160,7 +1195,9 @@
         "played",
         "waited",
         "rested",
-        "sat"
+        "sat",
+        "barked",
+        "purred"
       ],
       "take": [
         "carried",
@@ -1175,7 +1212,8 @@
       "see": [
         "found",
         "watched",
-        "smelled"
+        "smelled",
+        "sniffed"
       ],
       "use": [
         "chewed",
@@ -1188,11 +1226,19 @@
         "was",
         "were"
       ],
+      "seem": [
+        "looked",
+        "seemed",
+        "felt"
+      ],
       "adverb": [
         "quickly",
         "slowly",
         "quietly",
-        "happily"
+        "happily",
+        "loudly",
+        "gently",
+        "proudly"
       ],
       "motionPrep": [
         "into",
@@ -1207,6 +1253,9 @@
         "near",
         "under",
         "behind"
+      ],
+      "conjunction": [
+        "and"
       ]
     },
     "rules": {
@@ -1216,12 +1265,23 @@
       "one": "determiner <adjs>? <anyNoun>",
       "anything": "<one>",
       "subjectOne": "<anything> | 'He' | 'She' | 'I'",
-      "subjectMany": "'They' | 'We'",
+      "subjectMany": "'They' | 'We' | <anything> 'and' <anything>",
       "subject": "<subjectOne> | <subjectMany>",
       "someone": "<anything> | objectPronoun",
+      "someones": "<someone> ( 'and' <someone> )?",
       "to": "motionPrep <someone>",
       "at": "placePrep <someone>",
-      "where": "<to> | <at>"
+      "where": "<to> | <at>",
+      "wheres": "<where> <where>?",
+      "ats": "<at> <at>?",
+      "act-moving": "( adverb move <where>? | move <where>? adverb? )",
+      "act-staying": "( adverb stay <at>? | stay <at>? adverb? )",
+      "act-take": "( adverb take <someone> <where>? | take <someone> <where>? adverb? )",
+      "act-push": "( adverb push <someone> <where>? | push <someone> <where>? adverb? )",
+      "act-see": "( adverb see <someone> <at>? | see <someone> <at>? adverb? )",
+      "act-use": "( adverb use <someone> <at>? | use <someone> <at>? adverb? )",
+      "act-giving": "adverb? give ( <someone> <someone> | <someone> ( 'to' <someone> )? )",
+      "act": "<act-moving> | <act-staying> | <act-take> | <act-push> | <act-see> | <act-use> | <act-giving>"
     },
     "patterns": [
       {
@@ -1236,7 +1296,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb move <where>? | move <where>? adverb? )"
+        "shape": "<subject> ( adverb move <wheres>? | move <wheres>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "animals-silly-staying",
@@ -1250,7 +1310,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb stay <at>? | stay <at>? adverb? )"
+        "shape": "<subject> ( adverb stay <ats>? | stay <ats>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "animals-silly-take",
@@ -1265,7 +1325,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb take <someone> <where>? | take <someone> <where>? adverb? )"
+        "shape": "<subject> ( adverb take <someones> <wheres>? | take <someones> <wheres>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "animals-silly-push",
@@ -1280,7 +1340,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb push <someone> <where>? | push <someone> <where>? adverb? )"
+        "shape": "<subject> ( adverb push <someones> <wheres>? | push <someones> <wheres>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "animals-silly-see",
@@ -1295,7 +1355,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb see <someone> <at>? | see <someone> <at>? adverb? )"
+        "shape": "<subject> ( adverb see <someones> <at>? | see <someones> <at>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "animals-silly-use",
@@ -1310,7 +1370,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb use <someone> <at>? | use <someone> <at>? adverb? )"
+        "shape": "<subject> ( adverb use <someones> <at>? | use <someones> <at>? adverb? ) ( 'and' <act> )?"
       },
       {
         "id": "animals-silly-giving",
@@ -1325,7 +1385,21 @@
           ".",
           "!"
         ],
-        "shape": "<subject> adverb? give ( <someone> <someone> | <someone> ( 'to' <someone> )? )"
+        "shape": "<subject> adverb? give ( <someone> <someones> | <someones> ( 'to' <someone> )? ) ( 'and' <act> )?"
+      },
+      {
+        "id": "animals-silly-seeming",
+        "name": "Describing sentence",
+        "blocks": [
+          "Subject",
+          "Verb",
+          "Complement"
+        ],
+        "end": [
+          ".",
+          "!"
+        ],
+        "shape": "<subject> seem <adj>"
       },
       {
         "id": "animals-silly-describing",

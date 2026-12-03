@@ -49,7 +49,7 @@ BW.Sense = (function () {
   const HOLD_PREPS = ['in', 'into', 'inside', 'through', 'under'];
   const NAMING = { noun: 'being', thing: 'thing', mass: 'thing', place: 'place',
                    subjectPronoun: 'pronoun', objectPronoun: 'pronoun' };
-  const LINKING = ['be', 'taste', 'smell', 'look'];
+  const LINKING = ['be', 'taste', 'smell', 'look', 'seem'];
 
   /* ---------- reading the topic ---------- */
 
