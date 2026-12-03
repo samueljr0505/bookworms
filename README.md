@@ -46,6 +46,18 @@ the body and scatter back onto the board for you to collect again.
 
 There is no game over. Nobody gets eliminated.
 
+**Every finished sentence is checked by AI, with the game's rules as the backup.** Bookworms runs
+on Google's Gemini on its **free tier** (see [The sentence checker](#the-sentence-checker)). Gemini
+reads each finished sentence the way a careful teacher would and has the last word. The free tier
+allows **15 new questions a minute** for everyone playing at once, so when that runs out - a whole
+class finishing sentences in the same minute - or Gemini is slow or offline, the game's own rules
+check the sentence instead, and it still has to make sense. Nobody waits and nothing breaks: the
+card under each sentence says which one checked it (*Checked by the AI judge.* or *Checked by the
+game's rules.*), and the limit fills up again a minute later. Answers Gemini has already given are
+saved and reused, and do not count towards the limit.
+
+Play it at **<https://bookworms-5wv6.onrender.com>** - see [Put it on the internet](#put-it-on-the-internet-free).
+
 
 ## Run it
 
@@ -63,43 +75,41 @@ for [class races](#class-races).
 
 ## Put it on the internet (free)
 
-Bookworms can live online without this computer, in two free places that work together:
+Bookworms lives at **<https://bookworms-5wv6.onrender.com>**, on [Render](https://render.com)'s free
+plan. Render runs `tools/serve.py` there just as `./serve.sh` does here, so everything works:
+playing on your own, Story mode, class races, word parties - and the Gemini judge on every
+sentence, with the game's rules taking over once the free limit is used up. It updates by itself a
+few minutes after every push to `main`.
 
-- **GitHub Pages** - <https://samueljr0505.github.io/bookworms/> - is the link to share. It is
-  only the pages, with no Python server behind it, so it is always on and always quick. Playing on
-  your own works fully there (sentences are checked by the game's own rules, plus the judge's
-  saved answers).
-- **Render** - <https://bookworms-5wv6.onrender.com> - runs `tools/serve.py` for class races, word
-  parties and the AI judge. On GitHub Pages, **Join a class**, **Run a race** and **Run a word
-  party** go there by themselves (`js/host.js`), so nobody needs to know it is a second site.
-  Teachers see `bookworms-5wv6.onrender.com/join.html` as the class link, in place of the
-  cloudflared one.
+**<https://samueljr0505.github.io/bookworms/>** (GitHub Pages) still works, but only forwards: any
+page opened there goes straight to the same page on Render (`js/host.js`). GitHub Pages has no
+server behind it, so it could not ask the judge.
 
-Both update by themselves within a few minutes of every push to `main`.
+Things to know about the free plan:
 
-**Render's free plan sleeps** after about 15 minutes with nobody on it. The next visit wakes it,
-which takes up to a minute - so open the class page a minute before you need it. A class race or
-word party that is open when it sleeps, or when a push restarts it, is gone (they are kept in
-memory). Answers the judge saves to `data/verdicts.json` there are lost on every restart too; to
-keep one, copy it into the file here and push.
-
-Points, worms and stories are kept in each browser, per site: points earned on GitHub Pages and
-points earned in a class race on Render are kept apart.
+- **It sleeps** after about 15 minutes with nobody on it. The next visit wakes it, which takes up
+  to a minute - so open the class page a minute before you need it. (A free monitor such as
+  UptimeRobot visiting every 10 minutes keeps it awake; that uses about 744 of Render's 750 free
+  hours a month.)
+- **Class races and word parties are kept in memory.** One that is open when the server sleeps, or
+  when a push restarts it, is gone - so do not push to `main` during a class.
+- **The judge's saved answers** (`data/verdicts.json`) are lost on every restart. To keep one, copy
+  it into the file here and push.
+- **Points, worms and stories are kept in each browser**, on that computer - not on the server.
 
 ### Setting it up (once)
 
-1. **GitHub Pages:** on GitHub, open the repo's **Settings > Pages**. Under *Build and
-   deployment*, pick **Deploy from a branch**, then branch **main** and folder **/ (root)**, and
-   **Save**. The site is up a minute or two later.
-2. **Render:** sign up at <https://render.com> with your GitHub account. Choose **New >
-   Blueprint**, pick the `bookworms` repo, and Render reads `render.yaml`. When it asks for
-   `GEMINI_API_KEY`, paste your key (or leave it empty for no judge) - it stays on Render, never
-   in the repo. Press **Apply**.
-3. If Render gives the server an address other than `https://bookworms.onrender.com` (the name
-   can be taken), put the address it gives into `SERVER` in `js/host.js`, and push.
+1. Sign up at <https://render.com> with your GitHub account. Choose **New > Blueprint**, pick the
+   `bookworms` repo, and Render reads `render.yaml`. When it asks for `GEMINI_API_KEY`, paste your
+   free key from Google AI Studio - it stays on Render, never in the repo. Press **Apply**.
+2. If Render gives the server an address other than `https://bookworms-5wv6.onrender.com`, put the
+   address it gives into `SERVER` in `js/host.js` (for the GitHub Pages forwarding), and push.
+3. GitHub Pages (optional, for the forwarding): the repo's **Settings > Pages**, **Deploy from a
+   branch**, branch **main**, folder **/ (root)**, **Save**.
 
 On Render the server knows it is hosted from `RENDER_EXTERNAL_URL`, which Render sets: it then
-listens to the internet, and the server's own address is the class link. On any other host, set
+listens to the internet, and the server's own address is the class link - teachers see
+`bookworms-5wv6.onrender.com/join.html` in place of the cloudflared one. On any other host, set
 `BOOKWORMS_PUBLIC_URL` to the site's address for the same thing.
 
 ## Run the tests
@@ -505,7 +515,8 @@ it is good English - "The big fluffy dog ran." has room for one Adjective - and 
 comes from the topics and from longer sentences instead. That keeps every sentence the game can
 make countable and checkable without an internet connection.
 
-**The judge (`tools/judge.py`)** - optional. An AI (Claude, or Google's Gemini) reads each
+**The judge (`tools/judge.py`)** - on for the live site, with a free Gemini key (it can also
+run on Claude, and the game works without it). An AI reads each
 finished sentence the way a careful teacher would, and **has the last word**: the rules guide the
 worm word by word, and the judge decides whether the finished sentence counts. It asks two
 questions, matching the two modes:
@@ -519,8 +530,8 @@ questions, matching the two modes:
   there, *"The pancake looks happy!"* is a fine sentence.
 
 Without the judge the game works as it always did: Real mode's strict rules check meaning instead.
-And when the judge is on but cannot answer a sentence - a class has used up the free limit for the
-minute, the internet drops, it is too slow - that sentence still has to pass Real mode's own
+**And when the judge is on but cannot answer a sentence** - a class has used up Gemini's free limit
+of 15 a minute, the internet drops, it is too slow - that sentence still has to pass Real mode's own
 meaning rules (*a horse is too big for a mouse to carry*), so nonsense never gets through just
 because the judge was busy. (Their wording rules - which Preposition after a verb - are left out
 there: those are the judge's call.)
@@ -677,7 +688,7 @@ bookworms/
     shop.js             the shop page: trying on, buying, wearing
     closet.js           saved points, what has been bought, what is being worn
     worm-skin.js        which worm and topic were picked (shared by every page)
-    host.js             on GitHub Pages, sends the class pages to the Render server
+    host.js             on GitHub Pages, forwards every page to the Render server
     worm-art.js         draws the worm and everything it wears, plus particles (shared by every page)
     board-art.js        draws the boards from the shop (shared by the game and the shop)
     config.js           tweakable numbers: speed, board size, rules, points
