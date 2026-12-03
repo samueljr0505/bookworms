@@ -11,21 +11,36 @@ BW.Class = (function () {
 
   function setFetch(fn) { fetchFn = fn; }
 
+  const WAIT_MS = 15000;     // how long to wait for the server before giving up on an answer
+
+  /* `promise`, or an error once `ms` have gone by with no answer. A request can hang with no
+     answer and no error at all - school Wi-Fi filters are known to hold requests to the public
+     link - and a page waiting on it would wait forever, with no way to tell what is wrong. */
+  function within(promise, ms, what) {
+    let timer;
+    const late = new Promise((_, fail) => {
+      timer = setTimeout(() => fail(new Error((what || 'The server') + ' did not answer in time')), ms);
+    });
+    return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+  }
+
   /* Ask the server. Hands back { ok, status, data } for any answer at all - a 404 or a 409
-     is news the page has to act on - and throws only when the server could not be reached.
-     Every answer that carries the server's time keeps this computer's clock in step.
-     `base` is 'api/party' for a word party (js/party.js). */
+     is news the page has to act on - and throws when the server could not be reached, or did
+     not answer within WAIT_MS. Every answer that carries the server's time keeps this
+     computer's clock in step. `base` is 'api/party' for a word party (js/party.js). */
   async function call(path, body, base) {
     const init = body === undefined ? undefined : {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     };
-    const r = await fetchFn((base || 'api/class') + path, init);
-    let data = {};
-    try { data = await r.json(); } catch (err) { /* plain http.server: no class races there */ }
-    if (data && typeof data.now === 'number') offset = data.now - Date.now();
-    return { ok: r.ok, status: r.status, data: data || {} };
+    return within((async () => {
+      const r = await fetchFn((base || 'api/class') + path, init);
+      let data = {};
+      try { data = await r.json(); } catch (err) { /* plain http.server: no class races there */ }
+      if (data && typeof data.now === 'number') offset = data.now - Date.now();
+      return { ok: r.ok, status: r.status, data: data || {} };
+    })(), WAIT_MS, 'The class server');
   }
 
   /* The server's clock. Every computer in the class counts down to the same moment, even if
@@ -94,6 +109,6 @@ BW.Class = (function () {
   }
   function saveTeacher(t) { store(TEACHER_KEY, t); }
 
-  return { setFetch, call, now, clock, ordinal, place, cleanCode, nearTop,
+  return { setFetch, call, within, now, clock, ordinal, place, cleanCode, nearTop,
            savedSeat, saveSeat, savedTeacher, saveTeacher };
 })();

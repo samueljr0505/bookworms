@@ -87,6 +87,7 @@ what each test proves.
 | Key | What it does |
 | --- | --- |
 | Arrow keys or `W` `A` `S` `D` | Steer |
+| On a touchscreen: swipe on the board, or the arrows under it | Steer (tap the board to carry on) |
 | `P` or `Space` | Pause |
 | `R` | New game |
 
@@ -156,16 +157,15 @@ shop, `shop.html`, on things for the worm to wear:
 
 Playing on your own, the sentences build a **story**, one sentence at a time. Each sentence of
 the story comes with an **idea** for it - a suggestion, not a rule - shown in the purple bar above
-the board (*Sentence 3 of 8 - Idea: Introduce a problem*) and as a checklist in the sidebar:
+the board (*Sentence 3 of 5 - Idea: Introduce a problem*) and as a checklist in the sidebar:
 
 | Sentence | Idea | Checked? |
 | --- | --- | --- |
 | 1 | Introduce a character | yes - the subject is a person or an animal (*The fox...*, not *A stick...*) |
 | 2 | Describe the setting | yes - it has a place word (*barn*, *castle*, *kitchen*...) |
 | 3 | Introduce a problem | the player's call |
-| 4 | Something unexpected happens | the player's call |
-| 5-7 | Develop the story | the player's call |
-| 8 | Resolve the problem | the player's call |
+| 4 | Develop the story - what does the character do about it? | the player's call |
+| 5 | Resolve the problem | the player's call |
 
 **Every sentence the judge accepts goes into the story**, in the order it was written - nothing is
 redone. Meeting the idea earns a small bonus (`points.goal`, 5) and a ⭐ on the checklist; missing it
@@ -178,9 +178,9 @@ and the board keeps bringing that character back, so the story stays about them.
 few of the topic's words for each sentence - are still in `data/stories.json`; `storyIdeas: true`
 in `js/config.js` turns them back on.)
 
-After 8 sentences, the check card offers **Make a story** or **Keep playing** (a
+After 5 sentences, the check card offers **Make a story** or **Keep playing** (a
 stray arrow key does not skip it). The story screen has the sentences already in the
-**Beginning** (character, setting), the **Middle** (problem, surprise, developing) and the
+**Beginning** (character, setting), the **Middle** (problem, developing) and the
 **End** (resolution), each tagged with its objective. The player can drag them into a different
 order - or tap one, then tap where it goes - move one to *Left out*, and give each a **joining
 word** (*Once upon a time, One day, First...* / *Then, Suddenly, Meanwhile, Luckily...* /
@@ -474,6 +474,11 @@ questions, matching the two modes:
   there, *"The pancake looks happy!"* is a fine sentence.
 
 Without the judge the game works as it always did: Real mode's strict rules check meaning instead.
+And when the judge is on but cannot answer a sentence - a class has used up the free limit for the
+minute, the internet drops, it is too slow - that sentence still has to pass Real mode's own
+meaning rules (*a horse is too big for a mouse to carry*), so nonsense never gets through just
+because the judge was busy. (Their wording rules - which Preposition after a verb - are left out
+there: those are the judge's call.)
 
 ### Turning the judge on
 
@@ -519,7 +524,8 @@ set, Gemini is used; `BOOKWORMS_JUDGE_PROVIDER=claude` (or `=gemini`) picks one 
 Two things to know about the free tier:
 
 - **Limits.** Google caps free requests per minute and per day (see your project's limits in AI
-  Studio). When the cap is hit, that sentence is checked by the rules alone and the judge keeps
+  Studio - 15 a minute and 500 a day for Gemini 3.5 Flash-Lite when this was written). The judge
+  asks Gemini at most 15 new questions a minute (`BOOKWORMS_JUDGE_PER_MINUTE` changes it). When the cap is hit, that sentence is checked by the rules alone and the judge keeps
   going; sentences it has answered before cost nothing, because answers are saved.
 - **Data.** Google's terms say free-tier requests may be used to improve its products and may be
   read by human reviewers. The judge only ever sends the words of a sentence and the topic's word

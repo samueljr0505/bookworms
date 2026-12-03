@@ -8,15 +8,14 @@ window.BW = window.BW || {};
      teacher picked. Each topic is a set of sentences written out by hand, so everything it
      can produce has been read by a person first. */
   async function loadPack(topicId, mode, judged) {
-    const index = await fetch('data/topics.json').then(r => {
-      if (!r.ok) throw new Error('topics.json: HTTP ' + r.status);
+    // a download with no answer at all fails after a while, rather than leave "Loading..." up
+    const get = file => BW.Class.within(fetch('data/' + file).then(r => {
+      if (!r.ok) throw new Error(file + ': HTTP ' + r.status);
       return r.json();
-    });
+    }), 20000, file);
+    const index = await get('topics.json');
     const topic = BW.chooseTopic(index, topicId);
-    const pack = await fetch('data/' + topic.file).then(r => {
-      if (!r.ok) throw new Error(topic.file + ': HTTP ' + r.status);
-      return r.json();
-    });
+    const pack = await get(topic.file);
     // Real (it has to make sense) or Silly (it only has to sound right), from the home page.
     // With the AI judge on, Real mode's rules only guide, and the judge decides (forMode).
     return BW.Grammar.forMode(pack, mode || BW.chooseMode(), { judge: judged });
@@ -477,6 +476,8 @@ window.BW = window.BW || {};
       // a word party plays on the words the class wrote (js/party.js)
       if (party) pack = BW.Party.packFor(pack, room.bank);
     } catch (err) {
+      // in a class game the server is clearly running: "run ./serve.sh" is no help to a student
+      if (live) return stuck(err);
       $('loading').hidden = true;
       $('error').hidden = false;
       $('error-detail').textContent = String(err);
@@ -570,6 +571,33 @@ window.BW = window.BW || {};
       $('btn-hints').textContent = 'Hints: ' + (game.showHints ? 'on' : 'off');
     });
     $('report-go').addEventListener('click', () => { game.carryOn(null); $('report-go').blur(); });
+
+    // A touchscreen has no arrow keys: the arrows under the board, or a swipe on the board,
+    // steer - and a tap on the board carries on after a sentence is checked.
+    const press = key => game.handleKey({ key, preventDefault() {} });
+    $('pad').addEventListener('pointerdown', e => {
+      const button = e.target.closest('[data-key]');
+      if (!button) return;
+      e.preventDefault();
+      press(button.dataset.key);
+    });
+    let swipe = null;
+    $('board').addEventListener('touchstart', e => {
+      const t = e.changedTouches[0];
+      swipe = { x: t.clientX, y: t.clientY };
+    }, { passive: true });
+    $('board').addEventListener('touchend', e => {
+      if (!swipe) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+      swipe = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) {        // a tap, not a swipe
+        if (game.mode === 'checked') game.carryOn(null);
+        return;
+      }
+      press(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft')
+                                        : (dy > 0 ? 'ArrowDown' : 'ArrowUp'));
+    });
     $('report-story-skip').addEventListener('click', () => { game.skipStory(); $('report-story-skip').blur(); });
     $('report-story-make').addEventListener('click', () => {
       if (!game.storyReady()) return;
@@ -599,5 +627,21 @@ window.BW = window.BW || {};
     renderJudge(BW.Judge.status());
   }
 
-  document.addEventListener('DOMContentLoaded', boot);
+  /* Starting up went wrong in a way nobody planned for - a browser too old for some of the
+     code, a server that stopped answering. Say so, rather than leave "Loading word packs..."
+     up for ever: the player can try again, and whoever looks at it can see what broke. */
+  function stuck(err) {
+    console.error('Bookworms could not start:', err);
+    if ($('loading').hidden) return;      // the game is up: this is not a start-up problem
+    $('loading').hidden = true;
+    $('race-error').hidden = false;
+    $('race-error-title').textContent = 'The game could not start';
+    $('race-error-text').textContent = 'Press Try again. If it keeps happening, tell your teacher what it says here: ' +
+      (err && err.message ? err.message : String(err));
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    $('race-retry').addEventListener('click', () => location.reload());
+    boot().catch(stuck);
+  });
 })();

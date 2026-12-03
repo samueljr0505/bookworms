@@ -70,7 +70,8 @@ GEMINI_THINKING = os.environ.get("BOOKWORMS_GEMINI_THINKING", "low")
 MODEL = os.environ.get("BOOKWORMS_JUDGE_MODEL") or DEFAULT_MODEL.get(PROVIDER, "claude-opus-5-5")
 EFFORT = os.environ.get("BOOKWORMS_JUDGE_EFFORT", "low")
 # New questions per minute, across everyone playing. Saved answers do not count.
-PER_MINUTE = int(os.environ.get("BOOKWORMS_JUDGE_PER_MINUTE", "30"))
+# Gemini's free tier allows 15 a minute, so the judge stops there rather than be turned down.
+PER_MINUTE = int(os.environ.get("BOOKWORMS_JUDGE_PER_MINUTE") or (15 if PROVIDER == "gemini" else 30))
 MAX_WORDS = 20
 # If the model declines a request, the API retries it on a model Anthropic picks for that
 # kind of decline, instead of handing back no answer at all.

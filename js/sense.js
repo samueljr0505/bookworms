@@ -104,10 +104,14 @@ BW.Sense = (function () {
   /* ---------- reading the sentence ---------- */
 
   /* The first word that stops the sentence making sense: { at, words: [a, b], why },
-     or null. `tokens` are { word, pos }, as the grammar keeps them. */
-  function problem(pack, tokens) {
+     or null. `tokens` are { word, pos }, as the grammar keeps them.
+     options.wording: false leaves out the rules about which word to use - which Preposition
+     after a verb or before a place, "my" or "the" - and keeps only whether it could really
+     happen (sizes, who can do what, what describes what). */
+  function problem(pack, tokens, options) {
     const M = model(pack);
     if (!M) return null;
+    const wording = !(options && options.wording === false);
     const m = M.m;
     const family = pos => pack.pos[pos] && pack.pos[pos].family;
 
@@ -137,7 +141,7 @@ BW.Sense = (function () {
       if (fam === 'preposition' || (word === 'to' && !NAMING[pos])) {
         // "jumped to the field": the verb says which Prepositions can follow it
         const rule = verb && (m.verbs || {})[verb.word];
-        if (rule && rule.where && !rule.where.includes(word)) {
+        if (wording && rule && rule.where && !rule.where.includes(word)) {
           return say(i, verb.word, word, 'after "' + verb.word + '", use ' + quoted(rule.where));
         }
         prep = { word, at: i };
@@ -192,7 +196,7 @@ BW.Sense = (function () {
       pending = [];
       open = false;
       // "my girl": "my" is for pets, family and things
-      if (mine && m.my && head.kind !== 'pronoun' && !allowed(M, word, m.my)) {
+      if (wording && mine && m.my && head.kind !== 'pronoun' && !allowed(M, word, m.my)) {
         return say(i, mine.word, word, 'say "the ' + word + '" or "a ' + word + '"');
       }
       mine = null;
@@ -203,7 +207,7 @@ BW.Sense = (function () {
         if (head.kind === 'place') {
           // "under the pond": the place says which Prepositions it takes
           const takes = (m.where || {})[word];
-          if (takes && !takes.includes(p.word)) {
+          if (wording && takes && !takes.includes(p.word)) {
             const others = Object.keys(m.where).filter(x => m.where[x].includes(p.word));
             return say(i, p.word, word, others.length
               ? 'try ' + quoted(others.slice(0, 3).map(x => 'the ' + x))

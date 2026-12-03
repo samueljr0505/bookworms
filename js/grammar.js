@@ -680,7 +680,10 @@ window.BW = window.BW || {};
       return { ...pack, ...pack.silly, meaning: null, mode: 'silly' };
     }
     if (options && options.judge && pack.silly) {
-      return { ...pack, ...pack.silly, meaning: null, mode: 'real', loose: true };
+      // Real mode's own meaning list and clashes stay to hand: when the judge cannot answer a
+      // sentence (busy, offline), the checker falls back on them (js/checker.js decide)
+      return { ...pack, ...pack.silly, meaning: null, mode: 'real', loose: true,
+               strictMeaning: pack.meaning, strictClashes: pack.clashes };
     }
     return { ...pack, mode: 'real' };
   }

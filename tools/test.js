@@ -1255,6 +1255,19 @@ function checkLooseReal() {
   check(r.refused === 'happy', 'three Adjectives is too many: ' + r.refused);
   r = build(loose, ['The', 'dog', 'the']);
   check(r.refused === 'the', 'the rules still guide the order of the words');
+  // when the judge cannot answer (busy, offline), Real mode's own meaning rules decide
+  r = build(loose, ['The', 'mouse', 'carried', 'the', 'horse']);
+  check(r.report && r.report.verdict === 'correct' && /horse|mouse/.test(r.report.fallback),
+        'a sentence the meaning list knows is wrong is built, with a fallback reason: ' + JSON.stringify(r.report && r.report.fallback));
+  const noAnswer = NS.Checker.decide(r.report, null);
+  check(noAnswer.verdict === 'wrong' && noAnswer.headline === r.report.fallback && noAnswer.by === 'rules',
+        'with no answer from the judge, it does not count: ' + noAnswer.headline);
+  const judgeSaysYes = NS.Checker.decide(r.report, { grammatical: true, makes_sense: true, feedback: 'ok', suggestion: '', by: 'ai' });
+  check(judgeSaysYes.verdict === 'correct', 'with an answer, the judge has the last word');
+  r = build(loose, puppy);
+  check(r.report && !r.report.fallback && NS.Checker.decide(r.report, null).verdict === 'correct',
+        'and a good sentence still counts with no answer from the judge');
+  check(!build(strict, ['The', 'dog', 'ran']).report.fallback, 'strict Real mode needs no fallback');
   console.log('  loose Real mode checks done');
 }
 
@@ -1335,8 +1348,8 @@ async function checkStories(index) {
   const S = NS.Story;
   const data = JSON.parse(fs.readFileSync(path.join(root, 'data/stories.json'), 'utf8'));
   const goals = S.goalsFrom(data);
-  check(goals.map(g => g.id).join() === 'character,setting,problem,surprise,develop,develop,develop,resolve',
-        'a story runs character, setting, problem, surprise, develop x3, resolve: ' + goals.map(g => g.id).join());
+  check(goals.map(g => g.id).join() === 'character,setting,problem,develop,resolve',
+        'a story runs character, setting, problem, develop, resolve: ' + goals.map(g => g.id).join());
   check(goals.every(g => g.label && g.ask && ['beginning', 'middle', 'end'].includes(g.part)),
         'every objective has a label, a question and a part of the story');
   const beats = [...new Set(goals.map(g => g.id))];

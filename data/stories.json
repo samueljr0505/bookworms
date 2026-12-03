@@ -1,5 +1,5 @@
 {
-  "about": "Story-building. A story is 8 sentences, each with its own objective (`goals`, the same for every topic): introduce a character, describe the setting, introduce a problem, something unexpected, three that develop the story, and one that resolves the problem. A story idea is picked at random for each story; its `beats` give a few of the topic's words for each objective, and those come out on the board more often while that objective is up (js/board.js). `check` marks an objective the game can check from the words: `character` needs a person or animal as the subject, `setting` needs a place. The others are up to the player. Every word in `beats` must be a word of that topic (tools/test.js checks).",
+  "about": "Story-building. A story is 5 sentences, each with an idea for it (`goals`, the same for every topic): introduce a character, describe the setting, introduce a problem, develop the story, and resolve the problem. The ideas are suggestions - every sentence the judge accepts goes into the story. A story idea is picked at random for each story; its `beats` give a few of the topic's words for each objective, and those come out on the board more often while that objective is up (js/board.js). `check` marks an objective the game can check from the words: `character` needs a person or animal as the subject, `setting` needs a place. The others are up to the player. Every word in `beats` must be a word of that topic (tools/test.js checks).",
   "goals": [
     {
       "id": "character",
@@ -22,27 +22,9 @@
       "part": "middle"
     },
     {
-      "id": "surprise",
-      "label": "Something unexpected happens",
-      "ask": "What surprise happens next?",
-      "part": "middle"
-    },
-    {
       "id": "develop",
       "label": "Develop the story",
       "ask": "What does your character do about the problem?",
-      "part": "middle"
-    },
-    {
-      "id": "develop",
-      "label": "Develop the story",
-      "ask": "What happens next?",
-      "part": "middle"
-    },
-    {
-      "id": "develop",
-      "label": "Develop the story",
-      "ask": "Does it get better, or worse?",
       "part": "middle"
     },
     {
@@ -74,11 +56,6 @@
             "dropped",
             "ball",
             "hole"
-          ],
-          "surprise": [
-            "fox",
-            "chased",
-            "quickly"
           ],
           "develop": [
             "dog",
@@ -115,11 +92,6 @@
             "duck",
             "noisy"
           ],
-          "surprise": [
-            "horse",
-            "jumped",
-            "quickly"
-          ],
           "develop": [
             "hid",
             "followed",
@@ -155,11 +127,6 @@
             "raced",
             "quickly"
           ],
-          "surprise": [
-            "slept",
-            "tree",
-            "sleepy"
-          ],
           "develop": [
             "hopped",
             "crawled",
@@ -193,11 +160,6 @@
             "dropped",
             "nest",
             "cat"
-          ],
-          "surprise": [
-            "cat",
-            "watched",
-            "quietly"
           ],
           "develop": [
             "carried",
@@ -235,11 +197,6 @@
             "dropped",
             "tired"
           ],
-          "surprise": [
-            "friend",
-            "found",
-            "note"
-          ],
           "develop": [
             "hurried",
             "office",
@@ -274,11 +231,6 @@
             "book",
             "opened",
             "note"
-          ],
-          "surprise": [
-            "read",
-            "yellow",
-            "quickly"
           ],
           "develop": [
             "teacher",
@@ -315,11 +267,6 @@
             "playground",
             "slowly"
           ],
-          "surprise": [
-            "classmate",
-            "kind",
-            "smiled"
-          ],
           "develop": [
             "lent",
             "crayon",
@@ -353,11 +300,6 @@
             "dropped",
             "crayon",
             "paper"
-          ],
-          "surprise": [
-            "teacher",
-            "saw",
-            "quickly"
           ],
           "develop": [
             "carried",
@@ -395,11 +337,6 @@
             "cake",
             "sticky"
           ],
-          "surprise": [
-            "friend",
-            "hurried",
-            "quickly"
-          ],
           "develop": [
             "baked",
             "made",
@@ -434,11 +371,6 @@
             "dropped",
             "carrot",
             "tired"
-          ],
-          "surprise": [
-            "girl",
-            "ran",
-            "quickly"
           ],
           "develop": [
             "carried",
@@ -475,11 +407,6 @@
             "dropped",
             "cold"
           ],
-          "surprise": [
-            "boy",
-            "tossed",
-            "cheese"
-          ],
           "develop": [
             "made",
             "cooked",
@@ -514,11 +441,6 @@
             "soup",
             "tasted",
             "cold"
-          ],
-          "surprise": [
-            "mom",
-            "brought",
-            "bread"
           ],
           "develop": [
             "cooked",
@@ -557,11 +479,6 @@
             "grumpy",
             "crown"
           ],
-          "surprise": [
-            "flew",
-            "mountain",
-            "quickly"
-          ],
           "develop": [
             "marched",
             "sword",
@@ -596,11 +513,6 @@
             "potion",
             "troll",
             "carried"
-          ],
-          "surprise": [
-            "elf",
-            "found",
-            "tiny"
           ],
           "develop": [
             "crept",
@@ -637,11 +549,6 @@
             "troll",
             "chased"
           ],
-          "surprise": [
-            "shiny",
-            "flew",
-            "quickly"
-          ],
           "develop": [
             "followed",
             "walked",
@@ -676,11 +583,6 @@
             "map",
             "dropped",
             "river"
-          ],
-          "surprise": [
-            "elf",
-            "found",
-            "tiny"
           ],
           "develop": [
             "marched",
@@ -719,11 +621,6 @@
             "muddy",
             "glove"
           ],
-          "surprise": [
-            "fan",
-            "cheered",
-            "whistle"
-          ],
           "develop": [
             "kicked",
             "passed",
@@ -759,11 +656,6 @@
             "tired",
             "slowly"
           ],
-          "surprise": [
-            "whistle",
-            "referee",
-            "jumped"
-          ],
           "develop": [
             "swam",
             "raced",
@@ -798,11 +690,6 @@
             "ball",
             "rolled"
           ],
-          "surprise": [
-            "referee",
-            "whistle",
-            "dashed"
-          ],
           "develop": [
             "kicked",
             "caught",
@@ -836,11 +723,6 @@
             "rested",
             "tired",
             "slowly"
-          ],
-          "surprise": [
-            "fan",
-            "clapped",
-            "cheered"
           ],
           "develop": [
             "dashed",

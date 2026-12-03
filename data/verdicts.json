@@ -1,6 +1,14 @@
 {
   "about": "Answers from the sentence judge (tools/judge.py), filed under the sentence they are about. The game reads this file, so every sentence here gets the same answer every time - even with no server and no internet. To overrule the judge, change an answer and set \"by\" to \"teacher\": the judge never overwrites a teacher. To have the judge look at a sentence again, delete its entry.",
   "verdicts": {
+    "A puppy played": {
+      "by": "ai",
+      "feedback": "Great job! A puppy can play, and your sentence sounds just right.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
     "She waited under a field": {
       "by": "ai",
       "feedback": "You cannot wait under a field. Try hiding under a tree instead!",

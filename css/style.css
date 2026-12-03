@@ -91,6 +91,7 @@ main {
   display: flex; gap: 20px; justify-content: center;
   align-items: flex-start; flex-wrap: wrap;
 }
+main[hidden] { display: none; }     /* the game, while it loads: no empty board under "Loading..." */
 
 .stage { display: flex; flex-direction: column; gap: 10px; }
 
@@ -423,3 +424,23 @@ kbd {
 }
 .find-sub { margin: 4px 0 0; font-size: 16px; font-weight: 800; color: var(--muted); }
 .find-banner.refused .find-sub { color: var(--bad); }
+
+/* ---------- touchscreens: arrows under the board (js/main.js); swiping the board steers too ---------- */
+
+#board { touch-action: none; }          /* a swipe on the board steers, and does not scroll the page */
+.pad { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .pad {
+    display: grid; justify-content: center; gap: 8px;
+    grid-template-columns: repeat(3, 72px); grid-template-rows: repeat(2, 64px);
+    grid-template-areas: ". up ." "left down right";
+  }
+  .pad button {
+    font-size: 26px; padding: 0; border-radius: 16px; touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+  }
+  .pad .pad-up { grid-area: up; }
+  .pad .pad-left { grid-area: left; }
+  .pad .pad-down { grid-area: down; }
+  .pad .pad-right { grid-area: right; }
+}
