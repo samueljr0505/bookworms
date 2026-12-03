@@ -474,11 +474,30 @@ window.BW = window.BW || {};
       items: ORDER.filter(id => items[id]).map(id => ({ id, title: titles[id], ...items[id] })),
       by: 'rules',
       silly: pack.mode === 'silly',
+      // Real mode with the judge on builds with the looser rules and leaves meaning to the
+      // judge. If the judge cannot answer this sentence, decide() uses this instead: what
+      // Real mode's own meaning list and clashes say about it.
+      fallback: pack.loose && !twice ? strictProblem(pack, sentence, tokens) : '',
       praise: '',
       tip: '',
       suggestion: ''
     });
     return report;
+  }
+
+  /* Real mode's own meaning check, for a sentence built with the looser rules: the topic's
+     clashes, and its meaning list (js/sense.js) - "a horse is too big for a mouse to carry".
+     Words the meaning list does not know (pronouns, two Adjectives) are never blocked, and
+     its rules about wording - which Preposition, "my" or "the" - are left to the judge: only
+     whether it could really happen counts. Returns why it does not make sense, or ''. */
+  function strictProblem(pack, sentence, tokens) {
+    const strict = { ...pack, meaning: pack.strictMeaning || null, clashes: pack.strictClashes || [] };
+    const clash = clashIn(strict, sentence);
+    if (clash) {
+      return '"' + clash.first + '" and "' + clash.second + '" do not go together' + (clash.why ? ': ' + clash.why + '.' : '.');
+    }
+    const odd = strict.meaning ? BW.Sense.problem(strict, tokens, { wording: false }) : null;
+    return odd ? '"' + odd.words[0] + '" and "' + odd.words[1] + '" do not go together: ' + odd.why + '.' : '';
   }
 
   /* Fold the judge's answer into the report on a finished sentence. `verdict` is what the
@@ -491,7 +510,17 @@ window.BW = window.BW || {};
      it thinks the sentence sounds odd ("The quick bird jumped quickly." says the same thing
      twice), leave a tip and its own version to try next time. */
   function decide(report, verdict) {
-    if (report.verdict !== 'correct' || !verdict) return report;
+    if (report.verdict !== 'correct') return report;
+    // No answer from the judge (busy, offline, a free limit reached): the rules decide - and a
+    // sentence built with the looser rules still has to pass Real mode's own meaning check
+    if (!verdict) {
+      if (!report.fallback) return report;
+      const out = { ...report, items: report.items.map(i => ({ ...i })) };
+      const sense = out.items.find(i => i.id === 'sense');
+      sense.ok = false;
+      sense.note = report.fallback;
+      return finish(out);
+    }
     const out = { ...report, items: report.items.map(i => ({ ...i })) };
     out.by = verdict.by === 'teacher' ? 'teacher' : 'judge';
     const feedback = String(verdict.feedback || '').trim();

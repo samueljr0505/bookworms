@@ -570,6 +570,33 @@ window.BW = window.BW || {};
       $('btn-hints').textContent = 'Hints: ' + (game.showHints ? 'on' : 'off');
     });
     $('report-go').addEventListener('click', () => { game.carryOn(null); $('report-go').blur(); });
+
+    // A touchscreen has no arrow keys: the arrows under the board, or a swipe on the board,
+    // steer - and a tap on the board carries on after a sentence is checked.
+    const press = key => game.handleKey({ key, preventDefault() {} });
+    $('pad').addEventListener('pointerdown', e => {
+      const button = e.target.closest('[data-key]');
+      if (!button) return;
+      e.preventDefault();
+      press(button.dataset.key);
+    });
+    let swipe = null;
+    $('board').addEventListener('touchstart', e => {
+      const t = e.changedTouches[0];
+      swipe = { x: t.clientX, y: t.clientY };
+    }, { passive: true });
+    $('board').addEventListener('touchend', e => {
+      if (!swipe) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+      swipe = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) {        // a tap, not a swipe
+        if (game.mode === 'checked') game.carryOn(null);
+        return;
+      }
+      press(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft')
+                                        : (dy > 0 ? 'ArrowDown' : 'ArrowUp'));
+    });
     $('report-story-skip').addEventListener('click', () => { game.skipStory(); $('report-story-skip').blur(); });
     $('report-story-make').addEventListener('click', () => {
       if (!game.storyReady()) return;

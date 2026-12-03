@@ -110,6 +110,15 @@
 
     <div id="message" class="message"></div>
 
+    <!-- on a touchscreen (iPad, phone): arrows to steer - or swipe on the board (js/main.js).
+         Hidden where there is a keyboard and a mouse. -->
+    <div id="pad" class="pad" role="group" aria-label="Steer the worm">
+      <button type="button" data-key="ArrowUp" class="pad-up" aria-label="Up">▲</button>
+      <button type="button" data-key="ArrowLeft" class="pad-left" aria-label="Left">◀</button>
+      <button type="button" data-key="ArrowDown" class="pad-down" aria-label="Down">▼</button>
+      <button type="button" data-key="ArrowRight" class="pad-right" aria-label="Right">▶</button>
+    </div>
+
     <!-- the game's own controls on the left; the way out on the right. The shop is the
          points button at the top, and the rules are in the sidebar. -->
     <div class="buttons">
