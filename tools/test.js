@@ -1557,13 +1557,20 @@ async function checkStories(index) {
     run(NS.CONFIG.checkMs + 100);
     check(game.mode === 'checked', 'the sentence was finished: ' + words.join(' '));
   };
+  check(game.mode === 'countdown' && game.cue && game.cue.goal === character && game.cue.number === 1 &&
+        game.cue.of === goals.length, 'Story mode flashes up step 1 during the countdown: ' + JSON.stringify(game.cue && game.cue.number));
   run(NS.CONFIG.startDelayMs + 100);
+  check(game.mode === 'playing' && game.cue === null, 'then the step goes away and the worm sets off');
   await write(['The', 'dog', 'ran']);
   check(game.report.goal.met && game.report.goal.bonus === NS.CONFIG.points.goal &&
         game.hero === 'dog' && game.currentGoal() === setting,
         'introducing a character earns the bonus and moves on: ' + JSON.stringify(game.report.goal));
   check(game.favor.has('dog'), 'and the character keeps coming back on the board');
   game.carryOn(null);
+  check(game.mode === 'countdown' && game.cue.goal === setting && game.cue.number === 2,
+        'after the check, the next step flashes up before the worm moves');
+  run(NS.CONFIG.storyCueMs + 100);
+  check(game.mode === 'playing' && game.cue === null, 'and goes away again');
   const beforeMiss = game.score;
   await write(['The', 'dog', 'ran']);
   check(!game.report.goal.met && game.report.goal.why && !game.report.goal.bonus && game.currentGoal() === problem &&
@@ -1592,7 +1599,8 @@ async function checkStories(index) {
   const score = game.score;
   earned = 0;
   game.storyDone(NS.CONFIG.points.story);
-  check(game.mode === 'countdown', 'back from the story, the game counts down again');
+  check(game.mode === 'countdown' && game.cue && game.cue.number === 1,
+        'back from the story, the next story\'s first step flashes up');
   check(game.score === score + NS.CONFIG.points.story && earned === NS.CONFIG.points.story,
         'a saved story earns its bonus, for the shop too');
   check(game.storySentences().length === 0 && game.hero === null && game.currentGoal() === character &&
@@ -1605,7 +1613,10 @@ async function checkStories(index) {
   for (let k = 1; k < goals.length; k++) { game.carryOn(null); await write(['The', 'cat', 'ran']); }
   check(game.report.story, 'the second story is offered after ' + goals.length + ' more sentences');
   game.skipStory();
-  check(game.mode === 'playing' && game.storySentences().length === 0, '"Keep playing" skips the story and starts a new one');
+  check(game.mode === 'countdown' && game.cue && game.cue.number === 1 && game.storySentences().length === 0,
+        '"Keep playing" skips the story and flashes up the next one\'s first step');
+
+  check(new NS.Game(animals, null, {}, {}).cue === null, 'Freeplay has no story steps');
 
   // the bubble over the worm's head says what to look for, in the tiles' colours
   const looker = new NS.Game(animals, null, {}, {});

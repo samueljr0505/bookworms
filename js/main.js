@@ -44,24 +44,6 @@ window.BW = window.BW || {};
 
   const article = w => (/^[AEIOU]/i.test(w) ? 'an' : 'a');
 
-  /* One row per family, not one per part of speech - a short list a child can learn. */
-  function renderLegend(pack) {
-    const ul = $('legend');
-    ul.innerHTML = '';
-    const groups = pack.families || pack.pos;
-    for (const id of Object.keys(groups)) {
-      const info = groups[id];
-      const li = document.createElement('li');
-      li.innerHTML = `<i style="background:${info.color}"></i>
-                      <b>${info.label}</b><span>${info.hint}</span>`;
-      ul.appendChild(li);
-    }
-    const end = document.createElement('li');
-    end.innerHTML = `<i style="background:${posColor(pack, 'punctuation')}"></i>
-                     <b>End mark</b><span>finishes the sentence: . !</span>`;
-    ul.appendChild(end);
-  }
-
   /* What each building block of a sentence answers - shown in an empty block, and on hover. */
   const ASKS = {
     Subject: 'who or what?', Verb: 'what happens?', Object: 'who or what gets it?',
@@ -173,61 +155,36 @@ window.BW = window.BW || {};
     no.hidden = !game.refusal;
     no.textContent = game.refusal ? game.refusal.reason : '';
 
-    renderStoryIdea(game);
+    renderStory(game);
     renderFindBanner(game);
 
     $('btn-pause').innerHTML = (game.mode === 'paused' ? 'Resume' : 'Pause') + ' <kbd>P</kbd>';
     $('btn-speed').textContent = 'Speed: ' + BW.CONFIG.speeds[game.speed].label;
-
-    const list = $('finished');
-    if (game.finished.length === 0) {
-      list.innerHTML = '<li class="empty">None yet - go get a word!</li>';
-    } else {
-      list.innerHTML = '';
-      game.finished.slice().reverse().forEach(text => {
-        const li = document.createElement('li');
-        li.textContent = text;
-        list.appendChild(li);
-      });
-    }
   }
 
-  /* Story-building: the objective for this sentence above the board, with the words that
-     would help in their colours, and in the sidebar the idea and every objective - done,
-     now, or still to come. The HUD is drawn on every change, so each part is only drawn
-     again when it has changed. */
-  function renderStoryIdea(game) {
-    $('story-idea').hidden = $('story-goal').hidden = !game.stories;
-    if (!game.stories) return;
-    const idea = game.starter;
-    const goal = game.currentGoal();
-    const done = game.storySentences().length;
-    const key = (idea ? idea.id : '') + '/' + done + '/' + (game.hero || '');
-    if ($('story-idea').dataset.key === key) return;
-    $('story-idea').dataset.key = key;
-
-    // a ready-made idea (js/config.js storyIdeas), or no name: the child names it at the end
-    $('story-idea-title').textContent = idea ? idea.emoji + ' ' + idea.title : '📖 Your story';
-    $('story-idea-text').textContent = idea ? idea.idea : 'Build it one sentence at a time.';
-    const list = $('story-goals');
-    list.textContent = '';
-    const slots = game.storySentences();
-    game.goals.forEach((g, i) => {
-      const li = document.createElement('li');
-      // ⭐: written, and its idea met; ✓: written; ←: the one being written now
-      li.className = i < done ? (slots[i].met ? 'done met' : 'done') : i === done ? 'now' : 'todo';
-      li.textContent = g.label;
-      list.append(li);
-    });
-
-    $('story-goal-count').textContent = goal ? 'Sentence ' + (done + 1) + ' of ' + game.goals.length : '📖';
-    $('story-goal-label').textContent = goal ? 'Idea: ' + goal.label : 'Your story is ready!';
-    $('story-goal-ask').textContent = goal ? goal.ask : '';
-    const words = $('story-goal-words');
+  /* Story mode: each step only flashes up for a moment before the sentence it is for (the
+     game's `cue`), so nothing about the story sits on screen while the worm is moving. The
+     card is only drawn again when it has changed. */
+  function renderStory(game) {
+    const cue = $('story-cue');
+    const c = game.mode === 'countdown' ? game.cue : null;
+    cue.hidden = !c;
+    if (!c) { delete cue.dataset.key; return; }
+    const key = c.number + '/' + c.goal.label + '/' + (game.hero || '');
+    if (cue.dataset.key === key) return;
+    cue.dataset.key = key;
+    $('story-cue-count').textContent = 'Step ' + c.number + ' of ' + c.of;
+    $('story-cue-label').textContent = c.goal.label;
+    $('story-cue-ask').textContent = c.goal.ask;
+    const words = $('story-cue-words');
     words.textContent = '';
-    const help = goal ? BW.Story.wordsFor(idea, goal, game.hero) : [];
+    const help = BW.Story.wordsFor(game.starter, c.goal, game.hero);
     if (help.length) words.append(Object.assign(document.createElement('small'), { textContent: 'Try:' }));
     for (const w of new Set(help)) words.append(chip(game.pack, w, BW.Grammar.posOfWord(game.pack, w), 'done'));
+    // play the pop-in again for each new step
+    cue.style.animation = 'none';
+    void cue.offsetWidth;
+    cue.style.animation = '';
   }
 
   /* The Helper button's Banner, on the top edge of the board in place of the strip: "Find a
@@ -354,15 +311,6 @@ window.BW = window.BW || {};
     $('report-by').textContent = checking ? '' : BY[report.by] || '';
   }
 
-  function renderJudge(status) {
-    const silly = BW.game && BW.game.pack.mode === 'silly';
-    $('checker-status').textContent = (status.state === 'on'
-      ? 'The rules guide you while you build, and an AI judge checks every finished sentence.'
-      : 'Sentences are checked by the game\'s rules.' +
-        (status.saved ? ' ' + status.saved + ' saved answers from the judge are used too.' : '')) +
-      (silly ? ' Silly mode: a sentence only has to sound right, not make sense.' : '');
-  }
-
   let messageTimer = null;
   function showMessage(text, kind) {
     const el = $('message');
@@ -405,24 +353,8 @@ window.BW = window.BW || {};
       void bank.offsetWidth;            // restart the animation
       bank.classList.add('bump');
     }
+    // the next thing to save up for, so the game can say when there are enough points for it
     goal = BW.closet.nextGoal(shopItems.filter(i => i.price));
-    const box = $('goal');
-    box.hidden = !goal;
-    if (!goal) return;
-    const ready = BW.closet.bank >= goal.price;
-    box.classList.toggle('ready', ready);
-    $('goal-label').textContent = ready ? 'You can buy it now!' : 'Saving up for';
-    $('goal-name').textContent = goal.name;
-    $('goal-fill').style.width = Math.min(100, 100 * BW.closet.bank / goal.price) + '%';
-    $('goal-left').textContent = ready ? 'Visit the shop when you are ready'
-      : (goal.price - BW.closet.bank) + ' more points';
-  }
-
-  /* What the goal worm wears: everything it has on now, plus the thing being saved up for. */
-  function goalSkin(base) {
-    if (!goal) return base;
-    if (goal.slot === 'color') return { ...base, body: goal.body, head: goal.head };
-    return { ...base, [goal.slot]: goal.id };
   }
 
   function earned(points) {
@@ -470,9 +402,14 @@ window.BW = window.BW || {};
     // quick question to this computer's own server; with no judge, it says so straight away.
     const judging = await BW.Judge.start();
 
+    // Freeplay or Story mode (sentences that build a story), Real or Silly either way.
+    // Stories are for playing on your own: a class race or a word party runs on one clock.
+    const mode = party ? 'silly' : room ? room.mode : BW.chooseMode();
+    const storyMode = !live && BW.choosePlay() === 'story' && BW.CONFIG.stories;
+
     let pack;
     try {
-      pack = await loadPack(room && room.topic, party ? 'silly' : room && room.mode, judging.state === 'on');
+      pack = await loadPack(room && room.topic, mode, judging.state === 'on');
       // a word party plays on the words the class wrote (js/party.js)
       if (party) pack = BW.Party.packFor(pack, room.bank);
     } catch (err) {
@@ -489,11 +426,11 @@ window.BW = window.BW || {};
 
     $('loading').hidden = true;
     $('game').hidden = false;
-    renderLegend(pack);
     document.title = 'Bookworms - ' + pack.name;
-    // what is being played, in a word or two: the topic, and Real or Silly
+    // what is being played, in a word or two: the topic, Real or Silly, and Story mode
     $('now-playing').textContent = pack.party ? '🎉 Word party \u00b7 the class\'s own words'
-      : pack.emoji + ' ' + pack.name + (pack.mode === 'silly' ? ' \u00b7 🤪 Silly' : ' \u00b7 🌍 Real');
+      : pack.emoji + ' ' + pack.name + (pack.mode === 'silly' ? ' \u00b7 🤪 Silly' : ' \u00b7 🌍 Real') +
+        (storyMode ? ' \u00b7 📖 Story' : '');
     $('now-playing').hidden = false;
 
     const wardrobe = await loadWardrobe();
@@ -503,13 +440,11 @@ window.BW = window.BW || {};
     document.documentElement.style.setProperty('--worm-body', BW.CONFIG.worm.body);
     document.documentElement.style.setProperty('--worm-head', BW.CONFIG.worm.head);
     BW.WormArt.mount($('brand-worm'), () => BW.CONFIG.skin, { segments: 3 });
-    BW.WormArt.mount($('goal-worm'), () => goalSkin(BW.CONFIG.skin), { segments: 3 });
     renderBank(false);
 
-    renderJudge(judging);
 
-    // stories are for playing on your own: a class race or a word party runs on one clock
-    const stories = live ? null : await loadStories();
+    // stories are Story mode's: a class race or a word party runs on one clock
+    const stories = storyMode ? await loadStories() : null;
 
     let game = null;
     game = new BW.Game(pack, $('board'), {
@@ -624,7 +559,6 @@ window.BW = window.BW || {};
     });
 
     window.BW.game = game;   // handy for poking at in the browser console
-    renderJudge(BW.Judge.status());
   }
 
   /* Starting up went wrong in a way nobody planned for - a browser too old for some of the

@@ -1,6 +1,22 @@
 {
   "about": "Answers from the sentence judge (tools/judge.py), filed under the sentence they are about. The game reads this file, so every sentence here gets the same answer every time - even with no server and no internet. To overrule the judge, change an answer and set \"by\" to \"teacher\": the judge never overwrites a teacher. To have the judge look at a sentence again, delete its entry.",
   "verdicts": {
+    "A ball chased me": {
+      "by": "ai",
+      "feedback": "A ball cannot chase you because a ball is not alive and cannot do things on purpose!",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "The cat chased me."
+    },
+    "A pond sat": {
+      "by": "ai",
+      "feedback": "A pond sat does not make sense. A pond is a place, so it cannot sit down like a person or an animal can!",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "A duck sat"
+    },
     "A puppy played": {
       "by": "ai",
       "feedback": "Great job! A puppy can play, and your sentence sounds just right.",
@@ -8,6 +24,62 @@
       "makes_sense": true,
       "model": "gemini-3.5-flash-lite",
       "suggestion": ""
+    },
+    "He quickly hopped behind her": {
+      "by": "ai",
+      "feedback": "Great job! I like how you used the Adverb quickly to show how he moved.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "My stick carried my fox": {
+      "by": "ai",
+      "feedback": "A stick cannot carry a fox because a stick is much smaller and does not have hands!",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "My fox carried my stick"
+    },
+    "She dropped my ball quietly": {
+      "by": "ai",
+      "feedback": "Great job! I love how you used quietly to show how she dropped my ball.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "She found my kitten behind her": {
+      "by": "ai",
+      "feedback": "Great job! I love how you used the pronoun her at the end.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "She happily hopped into the kitten": {
+      "by": "ai",
+      "feedback": "She hopped into the kitten does not make sense. A kitten is too small to hop into!",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "She hopped across the garden."
+    },
+    "She pushed a dog": {
+      "by": "ai",
+      "feedback": "Great job! I love how you used the Verb pushed to show what she did.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "She raced across a bat": {
+      "by": "ai",
+      "feedback": "You wrote a good sentence, but a bat is too small to race across. Try a big field instead!",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "She raced across a field"
     },
     "She waited under a field": {
       "by": "ai",
@@ -17,9 +89,57 @@
       "model": "gemini-3.5-flash-lite",
       "suggestion": "She waited under a tree"
     },
+    "The dog ran": {
+      "by": "ai",
+      "feedback": "Great job! I like how you used the Noun dog and the Verb ran together to make a wonderful sentence.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "They chewed them in my happy brown field": {
+      "by": "ai",
+      "feedback": "Great job! I love how you used happy and brown to describe the field.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
     "They dropped my toy quietly": {
       "by": "ai",
       "feedback": "Great job! I like how you used quietly at the end to describe how they dropped your toy.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "They hopped near me quickly": {
+      "by": "ai",
+      "feedback": "Great job! I love how you used the word quickly at the end to show how they moved.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "We baked my pizza near a girl": {
+      "by": "ai",
+      "feedback": "You baked a pizza, but you cannot bake a pizza near a girl in the real world. Try baking the pizza in the kitchen!",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "We baked my pizza in the kitchen"
+    },
+    "We hurried": {
+      "by": "ai",
+      "feedback": "Great job! \"We hurried\" is a complete sentence and sounds just right.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "We ran": {
+      "by": "ai",
+      "feedback": "Great job! \"We ran\" is a complete sentence with a subject and a verb.",
       "grammatical": true,
       "makes_sense": true,
       "model": "gemini-3.5-flash-lite",
@@ -32,6 +152,14 @@
       "makes_sense": false,
       "model": "gemini-3.5-flash-lite",
       "suggestion": "We saw a bug in my cheese"
+    },
+    "We slept under the kitten": {
+      "by": "ai",
+      "feedback": "You slept under a kitten? A kitten is too small to sleep under! Try sleeping near the kitten.",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "We slept near the kitten."
     }
   }
 }

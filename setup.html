@@ -18,12 +18,12 @@
   </a>
 </header>
 
-<!-- one question at a time: the topic, Real or Silly, how fast - then Play (js/setup.js) -->
+<!-- one question at a time: the topic, Freeplay or Story (Real or Silly), how fast - then Play (js/setup.js) -->
 <main class="home setup-page">
 
   <ol class="steps" aria-label="Steps">
     <li><button type="button" data-goto="topic"><b>1</b> Topic</button></li>
-    <li><button type="button" data-goto="mode"><b>2</b> Sentences</button></li>
+    <li><button type="button" data-goto="mode"><b>2</b> Mode</button></li>
     <li><button type="button" data-goto="speed"><b>3</b> Speed</button></li>
   </ol>
 
@@ -36,15 +36,27 @@
   </section>
 
   <section class="card step" data-step="mode" aria-labelledby="mode-q" hidden>
-    <h1 id="mode-q" class="question">Real or silly sentences?</h1>
-    <ul class="options two" role="radiogroup" aria-labelledby="mode-q">
-      <li><button type="button" class="option" role="radio" data-mode="real">
-        <span class="option-icon" aria-hidden="true">🌍</span><b>Real</b>
-        <small>They have to make sense: a dog can chase a ball.</small></button></li>
-      <li><button type="button" class="option" role="radio" data-mode="silly">
-        <span class="option-icon" aria-hidden="true">🤪</span><b>Silly</b>
-        <small>They only have to sound right: a ball can chase a dog!</small></button></li>
-    </ul>
+    <h1 id="mode-q" class="question">How do you want to play?</h1>
+    <!-- Freeplay or Story, as two tabs; Real or Silly inside the one picked (js/setup.js) -->
+    <div class="play-tabs" role="tablist" aria-label="Kind of game">
+      <button type="button" class="play-tab" role="tab" data-play="free" aria-controls="mode-panel">
+        <span class="option-icon" aria-hidden="true">🐛</span><b>Freeplay</b>
+        <small>Build as many sentences as you like.</small></button>
+      <button type="button" class="play-tab" role="tab" data-play="story" aria-controls="mode-panel">
+        <span class="option-icon" aria-hidden="true">📖</span><b>Story</b>
+        <small>Build a story in 5 steps, one sentence at a time.</small></button>
+    </div>
+    <div id="mode-panel" class="play-panel" role="tabpanel">
+      <p id="mode-sub" class="play-sub">Real or silly sentences?</p>
+      <ul class="options two" role="radiogroup" aria-labelledby="mode-sub">
+        <li><button type="button" class="option" role="radio" data-mode="real">
+          <span class="option-icon" aria-hidden="true">🌍</span><b>Real</b>
+          <small>They have to make sense: a dog can chase a ball.</small></button></li>
+        <li><button type="button" class="option" role="radio" data-mode="silly">
+          <span class="option-icon" aria-hidden="true">🤪</span><b>Silly</b>
+          <small>They only have to sound right: a ball can chase a dog!</small></button></li>
+      </ul>
+    </div>
   </section>
 
   <section class="card step" data-step="speed" aria-labelledby="speed-q" hidden>

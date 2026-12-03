@@ -1,7 +1,6 @@
-/* Story-building. Playing on your own, a story is built one sentence at a time, each with
-   its own objective (data/stories.json `goals`): introduce a character, describe the setting,
-   introduce a problem, something unexpected, three that develop the story, and one that
-   resolves the problem. Then the player puts the finished story in order - a Beginning, a
+/* Story-building. In Story mode a story is built one sentence at a time, each with its own
+   objective (data/stories.json `goals`): introduce a character, describe the setting,
+   introduce a problem, develop the story, and resolve the problem. Then the player puts the finished story in order - a Beginning, a
    Middle and an End - adds joining words (First, Then, Suddenly, Finally...) and reads it back.
 
    A story idea is picked for each story: a title, a line to get going, and for each objective

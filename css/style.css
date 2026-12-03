@@ -190,13 +190,17 @@ kbd {
   font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
   color: var(--muted); margin: 18px 0 8px;
 }
-.scores { display: flex; gap: 8px; }
+/* the sidebar is only for a class race's leaderboard; playing on your own there is none */
+.sidebar:has(> #race[hidden]) { display: none; }
+
+/* points, sentences and the streak, in the top bar */
+.scores { display: flex; gap: 6px; }
 .stat {
-  flex: 1; text-align: center; background: #faf5ea;
-  border-radius: 14px; padding: 9px 4px; transition: background 0.3s;
+  min-width: 74px; text-align: center; background: #fff;
+  border: 2px solid var(--line); border-radius: 14px; padding: 4px 10px; transition: background 0.3s;
 }
-.stat span { display: block; font-size: 26px; font-weight: 900; color: var(--green); }
-.stat label { font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+.stat span { display: block; font-size: 22px; line-height: 1.1; font-weight: 900; color: var(--green); }
+.stat label { display: block; font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 800; white-space: nowrap; }
 .stat.streak.hot { background: #fff1dc; }
 .stat.streak.hot span { color: #e2741c; animation: flicker 0.9s ease-in-out infinite; }
 @keyframes flicker { 50% { transform: scale(1.12); } }

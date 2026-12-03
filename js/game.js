@@ -6,8 +6,10 @@ BW.Game = class Game {
      no pausing and no starting over - the teacher says when it starts and when it ends - and
      everyone goes at normal speed.
      options.speed: one of the `speeds` in js/config.js, picked on the home page.
-     options.goals: playing on your own, build a story one objective at a time (js/story.js),
-     with options.starters the topic's story ideas - both from data/stories.json. */
+     options.goals: Story mode - build a story one objective at a time (js/story.js), with
+     options.starters the topic's story ideas - both from data/stories.json. Each step
+     flashes up on its own before the worm sets off for it (`cue`), instead of staying on
+     screen. */
   constructor(pack, canvas, hooks, options) {
     this.pack = pack;
     this.cfg = BW.CONFIG;
@@ -42,6 +44,7 @@ BW.Game = class Game {
     this.countdownMs = this.cfg.startDelayMs;   // Req 3
     this.crashMs = 0;
     this.mode = 'countdown';
+    this.cue = this.stepCue();    // Story mode: step 1 flashes up during the countdown
     this.lastBeep = null;
     this.over = false;          // a class race whose time has run out
     this.checkId++;             // a check still waiting on the judge belongs to the old game
@@ -134,6 +137,7 @@ BW.Game = class Game {
       if (secs !== this.lastBeep && secs > 0) { this.lastBeep = secs; BW.Sound.tick(); }
       if (this.countdownMs <= 0) {
         this.mode = 'playing';
+        this.cue = null;
         this.worm.moving = true;
         BW.Sound.go();
         this.notify();
@@ -169,6 +173,7 @@ BW.Game = class Game {
       pack: this.pack,
       mode: this.mode,
       countdownMs: this.countdownMs,
+      cue: this.cue,
       // how far through the current step the worm is, so it can be drawn gliding
       progress: this.worm.moving ? Math.min(1, this.acc / this.stepMs) : 1,
       flash: this.flash,
@@ -463,11 +468,17 @@ BW.Game = class Game {
     if (this.mode !== 'checked') return;
     this.report = null;
     if (this.hooks.onReport) this.hooks.onReport(null);
-    this.mode = 'playing';
     this.acc = 0;
     this.worm.prev = null;      // start gliding from where the worm stopped
     if (dir) { this.worm.turn(dir[0], dir[1]); this.steered(); }
-    else this.worm.moving = true;
+    // Story mode: the step this next sentence is for flashes up before the worm moves -
+    // the next one after a sentence that counted, the same one again after one that did not
+    if (this.stories && this.currentGoal()) {
+      this.cueStep(this.cfg.storyCueMs);
+      return;
+    }
+    this.mode = 'playing';
+    if (!dir) this.worm.moving = true;
     this.notify();
   }
 
@@ -481,6 +492,24 @@ BW.Game = class Game {
     this.storySlots = [];       // { goal, text, met } - the story's sentences, in order
     this.hero = null;           // the character from the first sentence
     this.aimBoard();
+  }
+
+  /* Flash up the step the next sentence is for - "Step 2 of 5: Describe the setting" - while
+     a short countdown runs, so it is read before the worm moves (js/main.js draws it). */
+  cueStep(ms) {
+    this.cue = this.stepCue();
+    this.mode = 'countdown';
+    this.countdownMs = ms;
+    this.lastBeep = null;
+    this.acc = 0;
+    this.worm.prev = null;
+    this.notify();
+  }
+
+  /* What the step card says: the objective the next sentence is for, and which step it is. */
+  stepCue() {
+    const goal = this.stories ? this.currentGoal() : null;
+    return goal ? { goal, number: this.storySlots.length + 1, of: this.goals.length } : null;
   }
 
   /* The objective the next sentence is for, or null when the story is whole (or off). */
@@ -546,25 +575,20 @@ BW.Game = class Game {
     }
   }
 
-  /* Back from the story screen: count down again, so nobody is driving before their hands
-     are back on the keys. */
+  /* Back from the story screen: the next story's first step flashes up, then the worm goes. */
   storyDone(points) {
     if (this.mode !== 'story') return;
     this.nextStory(points);
-    this.mode = 'countdown';
-    this.countdownMs = this.cfg.startDelayMs;
-    this.lastBeep = null;
-    this.acc = 0;
-    this.worm.prev = null;
-    this.notify();
+    this.cueStep(this.cfg.startDelayMs);
   }
 
-  /* "Keep playing" instead of a story. */
+  /* "Keep playing" instead of a story: on to the next story's first step. */
   skipStory() {
     if (this.mode !== 'checked' || !this.report || !this.report.story) return;
     this.nextStory(0);
-    this.report = { ...this.report, story: false };
-    this.carryOn(null);
+    this.report = null;
+    if (this.hooks.onReport) this.hooks.onReport(null);
+    this.cueStep(this.cfg.startDelayMs);
   }
 
   /* ---------- a class race (js/race.js) ---------- */

@@ -16,6 +16,12 @@
     <span>Bookworms</span>
   </a>
   <p id="now-playing" class="now-playing" hidden></p>
+  <!-- how this game is going: points, sentences and the streak (js/main.js renderHud) -->
+  <div class="scores" aria-label="Your game">
+    <div class="stat"><span id="score">0</span><label>points</label></div>
+    <div class="stat"><span id="count">0</span><label>sentences</label></div>
+    <div class="stat streak" id="streak-box"><span id="streak">0</span><label>🔥 in a row</label></div>
+  </div>
   <a id="bank" class="bank" href="shop.html" title="Spend your points in the shop">
     <span class="bank-star">⭐</span>
     <span><b id="bank-points">0</b><small>to spend</small></span>
@@ -55,13 +61,6 @@
       <p id="party-bar-note" class="party-bar-note" aria-live="polite"></p>
     </div>
 
-    <!-- story-building: what this sentence is for, and words that would help (js/story.js) -->
-    <div id="story-goal" class="story-goal" hidden>
-      <span id="story-goal-count" class="story-goal-count"></span>
-      <p class="story-goal-text"><b id="story-goal-label"></b><span id="story-goal-ask"></span></p>
-      <p id="story-goal-words" class="story-goal-words"></p>
-    </div>
-
     <div class="sentence-strip">
       <div class="strip-label" id="building-label">Build this sentence</div>
       <div id="building" class="building"></div>
@@ -99,6 +98,14 @@
         <p id="report-by" class="report-by"></p>
       </section>
 
+      <!-- Story mode: the step the next sentence is for, flashed up before the worm moves -->
+      <section id="story-cue" class="story-cue" hidden aria-live="assertive">
+        <p id="story-cue-count" class="story-cue-count"></p>
+        <h2 id="story-cue-label"></h2>
+        <p id="story-cue-ask" class="story-cue-ask"></p>
+        <p id="story-cue-words" class="story-cue-words"></p>
+      </section>
+
       <!-- a class race: waiting for the teacher, and time's up (js/race.js fills it in) -->
       <section id="race-card" class="report race-card" hidden aria-live="polite">
         <h2 id="race-card-title"></h2>
@@ -134,6 +141,7 @@
     </div>
   </section>
 
+  <!-- only in a class race: the class, the clock and the leaderboard -->
   <aside class="sidebar">
     <!-- a class race: the class code, the time left and the mini leaderboard (js/race.js) -->
     <section id="race" class="race" hidden>
@@ -144,61 +152,6 @@
       <ol id="race-board" class="race-board" aria-label="Who has the most correct sentences"></ol>
       <p id="race-note" class="race-note" aria-live="polite"></p>
     </section>
-
-    <div class="scores">
-      <div class="stat"><span id="score">0</span><label>points</label></div>
-      <div class="stat"><span id="count">0</span><label>sentences</label></div>
-      <div class="stat streak" id="streak-box"><span id="streak">0</span><label>🔥 in a row</label></div>
-    </div>
-
-    <a id="goal" class="goal" href="shop.html" hidden>
-      <canvas id="goal-worm" class="goal-worm" aria-hidden="true"></canvas>
-      <span class="goal-text">
-        <small id="goal-label">Saving up for</small>
-        <b id="goal-name"></b>
-        <span class="goal-bar"><i id="goal-fill"></i></span>
-        <small id="goal-left"></small>
-      </span>
-    </a>
-
-    <!-- the story being built: its idea, and each sentence's objective (js/story.js) -->
-    <section id="story-idea" class="story-idea" hidden>
-      <small>Your story</small>
-      <b id="story-idea-title"></b>
-      <p id="story-idea-text"></p>
-      <ol id="story-goals" class="story-goals"></ol>
-    </section>
-
-    <h2>Sentences you wrote</h2>
-    <ol id="finished" class="finished"><li class="empty">None yet - go get a word!</li></ol>
-
-    <h2>Word colors</h2>
-    <ul id="legend" class="legend"></ul>
-
-    <details class="help-box">
-      <summary>How to play</summary>
-      <ul class="help">
-        <li>Steer with the <b>arrow keys</b> or <b>W A S D</b>.</li>
-        <li>A sentence is built from <b>blocks</b>: a <b>Subject</b> and a <b>Verb</b>, then an
-            <b>Object</b>, a <b>Complement</b> or <b>Modifiers</b>. The strip shows the blocks,
-            and the kind of word that goes next.</li>
-        <li>Your worm only eats a word that <b>fits next</b>. Bump into one that does not and
-            it stays on the board - the strip says why.</li>
-        <li><b>The</b> starts a sentence; <b>the</b> goes in the middle.</li>
-        <li>Every word you eat is <b>written along your body</b>, and it always reads the
-            normal way: left to right, or top to bottom.</li>
-        <li>When the sentence is whole, <b>eat a punctuation mark</b> (<b>.</b> or <b>!</b>)
-            to finish it.</li>
-        <li>Too slow, or too fast? The <b>Speed</b> button changes how fast your worm goes.</li>
-        <li>Hit a wall or your own body and the words you were carrying
-            <b>drop back onto the board</b> - go collect them again.</li>
-        <li>Every sentence earns <b>points to spend in the shop</b> on hats, glasses
-            and more. Build several in a row without a bump for a <b>streak bonus</b>!</li>
-      </ul>
-    </details>
-    <a class="review-link" href="stories.html" target="_blank" rel="noopener">📚 My stories</a>
-    <a class="review-link" href="review.html" target="_blank" rel="noopener">📖 Grammar review: Nouns, Verbs and the blocks of a sentence</a>
-    <p id="checker-status" class="small checker-status"></p>
   </aside>
 </main>
 

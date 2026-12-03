@@ -208,6 +208,30 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--green); outline
   .help-icon { font-size: 16px; }
   .card, .step { padding: 16px; }
   .options.two { grid-template-columns: 1fr; }
+  .play-tab small { display: none; }
   .steps button { font-size: 0; gap: 0; padding: 3px; }   /* just the numbers */
   .steps b { font-size: 13px; }
 }
+
+/* ---------- Freeplay or Story: two tabs, with Real or Silly inside the one picked ---------- */
+
+.play-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.play-tab {
+  display: grid; justify-items: center; gap: 2px; padding: 12px 10px 14px;
+  font: inherit; color: var(--ink); cursor: pointer;
+  background: #f4ecda; border: 3px solid transparent; border-bottom: none;
+  border-radius: 18px 18px 0 0; opacity: 0.75;
+}
+.play-tab .option-icon { font-size: 28px; }
+.play-tab b { font-size: 19px; }
+.play-tab small { font-size: 13px; color: var(--muted); }
+.play-tab:hover { opacity: 1; }
+.play-tab[aria-selected="true"] {
+  opacity: 1; background: #fff; border-color: var(--line);
+  position: relative; z-index: 1; margin-bottom: -3px;
+}
+.play-panel {
+  background: #fff; border: 3px solid var(--line); border-radius: 0 0 18px 18px;
+  padding: 12px 14px 16px;
+}
+.play-sub { margin: 0 0 10px; text-align: center; font-weight: 800; color: var(--muted); }

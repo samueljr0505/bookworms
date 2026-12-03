@@ -89,11 +89,13 @@ BW.Renderer = class Renderer {
 
     ctx.restore();
 
-    if (state.mode === 'countdown') this.drawCountdown(state, W, H);
+    // in Story mode the step being flashed up is an HTML card over the board (js/main.js)
+    if (state.mode === 'countdown' && !state.cue) this.drawCountdown(state, W, H);
     if (state.mode === 'paused') this.drawBanner('Paused', 'press P to keep going', W, H);
     // the sentence check sits on top of the board (an HTML card, see js/main.js), and so do a
     // class race's "waiting for your teacher" and "time's up" (js/race.js)
-    if (['checking', 'checked', 'waiting', 'over'].includes(state.mode)) this.drawVeil(W, H);
+    if (['checking', 'checked', 'waiting', 'over'].includes(state.mode) ||
+        state.mode === 'countdown' && state.cue) this.drawVeil(W, H);
     if (state.flash) this.drawFlash(state.flash, W, H);
   }
 

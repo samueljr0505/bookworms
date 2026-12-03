@@ -65,9 +65,13 @@ BW.CONFIG = {
   // Points are also saved up to spend in the shop (js/closet.js).
   points: { word: 0, sentence: 20, streak: 5, maxStreak: 5, story: 50, goal: 5 },
 
-  // Playing on your own, the sentences build a story, one objective each (data/stories.json),
-  // and a finished story is worth `points.story` (js/story.js). false turns stories off.
+  // Story mode (picked on the setup page): the sentences build a story, one objective each
+  // (data/stories.json), and a finished story is worth `points.story` (js/story.js). false
+  // turns Story mode off.
   stories: true,
+  // In Story mode, how long the next step of the story is flashed up after each sentence is
+  // checked, before the worm sets off again.
+  storyCueMs: 2500,
   // A ready-made story idea for each story (data/stories.json starters: "The Lost Ball"...).
   // Off, the story is the child's own: its first person or animal becomes the story.
   storyIdeas: false,

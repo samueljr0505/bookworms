@@ -78,6 +78,22 @@ BW.chooseMode = function () {
   return [url, saved].find(m => BW.MODES.includes(m)) || 'real';
 };
 
+/* Freeplay, or Story mode (sentences that build a story, one step each) - Real or Silly
+   either way. Remembered like the mode, and carried in the game's address as play=story. */
+BW.PLAYS = ['free', 'story'];
+BW.PLAY_KEY = 'bookworms.play';
+
+BW.savePlay = function (play) {
+  try { localStorage.setItem(BW.PLAY_KEY, play); } catch (e) { /* not important */ }
+};
+
+BW.choosePlay = function () {
+  let url = null, saved = null;
+  try { url = new URLSearchParams(location.search).get('play'); } catch (e) { /* no address */ }
+  try { saved = localStorage.getItem(BW.PLAY_KEY); } catch (e) { /* no storage */ }
+  return [url, saved].find(p => BW.PLAYS.includes(p)) || 'free';
+};
+
 /* ---------- how fast the worm goes ---------- */
 
 /* How much quicker each speed is lives in js/config.js (`speeds`); these are just the names,
