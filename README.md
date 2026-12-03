@@ -61,6 +61,47 @@ refuse to read local files when you just double-click `index.html`. `serve.sh` s
 optional sentence judge - see [The sentence checker](#the-sentence-checker) - and keeps the score
 for [class races](#class-races).
 
+## Put it on the internet (free)
+
+Bookworms can live online without this computer, in two free places that work together:
+
+- **GitHub Pages** - <https://samueljr0505.github.io/bookworms/> - is the link to share. It is
+  only the pages, with no Python server behind it, so it is always on and always quick. Playing on
+  your own works fully there (sentences are checked by the game's own rules, plus the judge's
+  saved answers).
+- **Render** - <https://bookworms.onrender.com> - runs `tools/serve.py` for class races, word
+  parties and the AI judge. On GitHub Pages, **Join a class**, **Run a race** and **Run a word
+  party** go there by themselves (`js/host.js`), so nobody needs to know it is a second site.
+  Teachers see `bookworms.onrender.com/join.html` as the class link, in place of the
+  cloudflared one.
+
+Both update by themselves within a few minutes of every push to `main`.
+
+**Render's free plan sleeps** after about 15 minutes with nobody on it. The next visit wakes it,
+which takes up to a minute - so open the class page a minute before you need it. A class race or
+word party that is open when it sleeps, or when a push restarts it, is gone (they are kept in
+memory). Answers the judge saves to `data/verdicts.json` there are lost on every restart too; to
+keep one, copy it into the file here and push.
+
+Points, worms and stories are kept in each browser, per site: points earned on GitHub Pages and
+points earned in a class race on Render are kept apart.
+
+### Setting it up (once)
+
+1. **GitHub Pages:** on GitHub, open the repo's **Settings > Pages**. Under *Build and
+   deployment*, pick **Deploy from a branch**, then branch **main** and folder **/ (root)**, and
+   **Save**. The site is up a minute or two later.
+2. **Render:** sign up at <https://render.com> with your GitHub account. Choose **New >
+   Blueprint**, pick the `bookworms` repo, and Render reads `render.yaml`. When it asks for
+   `GEMINI_API_KEY`, paste your key (or leave it empty for no judge) - it stays on Render, never
+   in the repo. Press **Apply**.
+3. If Render gives the server an address other than `https://bookworms.onrender.com` (the name
+   can be taken), put the address it gives into `SERVER` in `js/host.js`, and push.
+
+On Render the server knows it is hosted from `RENDER_EXTERNAL_URL`, which Render sets: it then
+listens to the internet, and the server's own address is the class link. On any other host, set
+`BOOKWORMS_PUBLIC_URL` to the site's address for the same thing.
+
 ## Run the tests
 
 ```bash
@@ -605,6 +646,7 @@ bookworms/
   review.html           a short grammar review: kinds of word, the blocks, little rules, a quick check
   stories.html          My stories: every story saved in this browser
   serve.sh              starts the local web server
+  render.yaml           how Render runs the server online (see Put it on the internet)
   requirements.txt      the one Python package the (optional) judge needs
   Docs/
     Requirements.md              what the game has to do
@@ -631,6 +673,7 @@ bookworms/
     shop.js             the shop page: trying on, buying, wearing
     closet.js           saved points, what has been bought, what is being worn
     worm-skin.js        which worm and topic were picked (shared by every page)
+    host.js             on GitHub Pages, sends the class pages to the Render server
     worm-art.js         draws the worm and everything it wears, plus particles (shared by every page)
     board-art.js        draws the boards from the shop (shared by the game and the shop)
     config.js           tweakable numbers: speed, board size, rules, points

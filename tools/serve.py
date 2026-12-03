@@ -23,6 +23,12 @@ with the link can reach this server while it is open, so it only hands out what 
 needs to play: the pages, css/, js/ and data/. The rest of the folder - the .git history,
 tools/, Docs/ - stays on this computer.
 
+Hosted on the internet (Render, see render.yaml) it works a little differently. The host
+sets RENDER_EXTERNAL_URL (or set BOOKWORMS_PUBLIC_URL yourself on another host): the server
+then listens to everyone, since that is how the host's own front door reaches it, and there
+is no cloudflared link - the server's own address is the class link, and the teacher's page
+shows it.
+
 Usage:  python3 tools/serve.py [port]       (or set PORT; the default is 8000)
 Normally you do not run this directly - ./serve.sh does it for you.
 """
@@ -52,6 +58,8 @@ PUBLIC_DIRS = ("css", "js", "data")    # with the .html pages at the top: everyt
 LINK = None          # the public link (PublicLink), set up in main()
 # Cloudflare adds these to everything that comes in through the public link
 LINK_HEADERS = ("Cf-Connecting-Ip", "Cf-Ray", "X-Forwarded-For")
+# This server's own address on the internet, when it is hosted (see the top of this file)
+HOSTED_URL = (os.environ.get("BOOKWORMS_PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
 
 
 class NoCacheHandler(SimpleHTTPRequestHandler):
@@ -78,7 +86,11 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
     def through_link(self):
         """Did this request come in through the public link? cloudflared runs on this computer,
         so its visitors arrive from 127.0.0.1 like the teacher does - but Cloudflare always adds
-        these headers, and nobody can take them off on the way."""
+        these headers, and nobody can take them off on the way.
+        A hosted server has no link: everyone comes in through the host's front door, which
+        adds the same headers, and is just a visitor to the site."""
+        if HOSTED_URL:
+            return False
         return any(self.headers.get(h) for h in LINK_HEADERS)
 
     def send_head(self):
@@ -112,6 +124,10 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
                                                     "why": "tools/judge.py did not load"}
             return self.send_json(200, status)
         if path == "/api/link":
+            if HOSTED_URL:
+                # always on: students join at this server's own address
+                return self.send_json(200, {"state": "on", "url": HOSTED_URL + "/join.html",
+                                            "why": None, "canControl": False})
             return self.send_json(200, dict(LINK.status(), canControl=not self.through_link()))
         if path.startswith("/api/class/"):
             params = {k: v[0] for k, v in parse_qs(query).items()}
@@ -137,8 +153,8 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             return self.send_json(code, reply)
         if path == "/api/link":
             # opening the server to the internet is for the teacher at this computer only -
-            # not for anyone who came in through the link
-            if self.through_link():
+            # not for anyone who came in through the link. A hosted server is already open.
+            if HOSTED_URL or self.through_link():
                 return self.send_json(403, {"error": "Only the computer running Bookworms can do that."})
             ok, body = self.read_json()
             if not ok:
@@ -295,7 +311,9 @@ def main():
     PARTY = WordParty(vocab, taken=lambda code: code in CLASSROOM.classes)
     # BOOKWORMS_CLOUDFLARED is for the tests, which use a stand-in that opens nothing
     LINK = PublicLink(port, os.environ.get("BOOKWORMS_CLOUDFLARED", "cloudflared"))
-    if not shutil.which(LINK.program):
+    if HOSTED_URL:
+        print("  Hosted at %s - students join at %s/join.html" % (HOSTED_URL, HOSTED_URL), flush=True)
+    elif not shutil.which(LINK.program):
         print("  class races: students join through a link, made by cloudflared - install it", file=sys.stderr)
         print("  class races: with  brew install cloudflared  (no restart needed).", file=sys.stderr)
     if Judge is not None:
@@ -303,8 +321,9 @@ def main():
         if JUDGE.client is None:
             print("  judge: off - %s." % JUDGE.why, file=sys.stderr)
             print("  judge: the game will check sentences with its own rules.", file=sys.stderr)
-    # this computer only: everyone else comes in through the link
-    server = ThreadingHTTPServer(("127.0.0.1", port), NoCacheHandler)
+    # this computer only: everyone else comes in through the link. A hosted server listens to
+    # everyone - the host's front door is the only way in
+    server = ThreadingHTTPServer(("0.0.0.0" if HOSTED_URL else "127.0.0.1", port), NoCacheHandler)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -1,0 +1,15 @@
+# How Render (https://render.com) runs Bookworms online - see "Put it on the internet" in the
+# README. New > Blueprint on Render reads this file. Every push to main redeploys it.
+services:
+  - type: web
+    name: bookworms
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # Render sets PORT and RENDER_EXTERNAL_URL; tools/serve.py reads both
+    startCommand: python3 tools/serve.py
+    healthCheckPath: /api/judge
+    envVars:
+      # the AI judge's key: Render asks for it when the Blueprint is set up, and keeps it there
+      - key: GEMINI_API_KEY
+        sync: false
