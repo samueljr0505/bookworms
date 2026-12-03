@@ -790,16 +790,18 @@ async function checkJudgeClient() {
   let serverAnswer = { grammatical: true, makes_sense: true, feedback: 'ok', suggestion: '', by: 'ai' };
   let serverDelay = 0;
   let judgeOn = true;
+  let serverStep = null;
   const respond = (status, body) => ({ ok: status === 200, status, json: async () => body });
   const fakeFetch = async (url, init) => {
     calls.push(url + (init && init.body ? ' ' + init.body : ''));
     if (url === 'data/verdicts.json') {
-      return respond(200, { verdicts: { 'The cat hid': { grammatical: true, makes_sense: true, by: 'teacher', feedback: 'From the file' } } });
+      return respond(200, { verdicts: { 'The cat hid': { grammatical: true, makes_sense: true, by: 'teacher', feedback: 'From the file' } },
+                            steps: { character: { 'The cat hid': { fits: true, feedback: 'Step from the file', by: 'teacher' } } } });
     }
     if (url === 'api/judge' && !init) return respond(200, { available: judgeOn, model: 'test-model' });
     if (url === 'api/judge') {
       if (serverDelay) await new Promise(r => setTimeout(r, serverDelay));
-      return serverAnswer ? respond(200, { verdict: serverAnswer }) : respond(502, { error: 'no' });
+      return serverAnswer ? respond(200, { verdict: serverAnswer, step: serverStep }) : respond(502, { error: 'no' });
     }
     return respond(404, {});
   };
@@ -837,6 +839,24 @@ async function checkJudgeClient() {
   serverAnswer = { grammatical: true, makes_sense: true, feedback: 'second try', suggestion: '', by: 'ai' };
   v = await NS.Judge.ask(animals, sentenceOf(['A', 'duck', 'ran'], animals), 1000);
   check(v && v.feedback === 'second try', 'a failed question should be asked again');
+
+  // Story mode: the judge is also asked whether the sentence does its story step
+  v = await NS.Judge.ask(animals, sentenceOf(['The', 'cat', 'hid'], animals), 1000, 'character');
+  check(v && v.feedback === 'From the file' && v.step && v.step.feedback === 'Step from the file',
+        'a saved step answer comes from the file too: ' + JSON.stringify(v));
+  let m = calls.length;
+  serverStep = { fits: false, feedback: 'Nothing goes wrong yet.', by: 'ai' };
+  v = await NS.Judge.ask(animals, sentenceOf(['The', 'cat', 'hid'], animals), 1000, 'problem');
+  check(v && v.step && v.step.fits === false && calls.length === m + 1 &&
+        calls[m] === 'api/judge {"topic":"animals","words":["The","cat","hid"],"step":"problem"}',
+        'a step with no saved answer is asked of the server, naming the step: ' + calls[m]);
+  m = calls.length;
+  await NS.Judge.ask(animals, sentenceOf(['The', 'cat', 'hid'], animals), 1000, 'problem');
+  check(calls.length === m, 'the same step is not asked twice');
+  serverStep = null;
+  v = await NS.Judge.ask(animals, sentenceOf(['The', 'duck', 'ran'], animals), 1000, 'develop');
+  check(v && !v.step, 'no word on the step is no step answer - the game\'s rules decide it');
+  serverStep = null;
 
   // no judge: no questions at all
   judgeOn = false;
@@ -1410,7 +1430,7 @@ async function checkStories(index) {
   // which objectives a sentence meets
   const animals = loadTopic('animals');
   const toks = words => words.map(word => ({ word, pos: NS.Grammar.posOfWord(animals, word) }));
-  const [character, setting, problem] = goals;
+  const [character, setting, problem, develop] = goals;
   let r = S.meets(animals, character, toks(['The', 'dog', 'ran']));
   check(r.met && r.hero === 'dog', 'a person or animal as the subject introduces a character: ' + JSON.stringify(r));
   r = S.meets(animals, character, toks(['A', 'stick', 'was', 'near', 'the', 'tree']), ['puppy', 'fluffy']);
@@ -1538,7 +1558,7 @@ async function checkStories(index) {
   blocked.add({ title: 'Still works', paragraphs: ['p'] });
   check(blocked.stories.length === 1, 'with storage blocked, a story still lasts as long as the page');
 
-  // a game builds the story one sentence at a time; each objective is a suggestion
+  // a game builds the story one sentence at a time; each sentence has to do its step
   const starters = S.startersFor(data, 'animals');
   let earned = 0;
   const game = new NS.Game(animals, null, { onEarn: p => { earned += p; } }, { goals, starters });
@@ -1573,20 +1593,27 @@ async function checkStories(index) {
   check(game.mode === 'playing' && game.cue === null, 'and goes away again');
   const beforeMiss = game.score;
   await write(['The', 'dog', 'ran']);
-  check(!game.report.goal.met && game.report.goal.why && !game.report.goal.bonus && game.currentGoal() === problem &&
-        game.storySentences().length === 2 && game.storySentences()[1].met === false,
-        'a sentence that misses its idea still goes into the story - nothing is redone');
-  check(game.score - beforeMiss === game.report.points, 'it scores as a sentence, without the idea\'s bonus: ' +
-        (game.score - beforeMiss) + ' against ' + game.report.points);
+  check(!game.report.goal.met && game.report.goal.why && game.report.offStep && game.currentGoal() === setting &&
+        game.storySentences().length === 1,
+        'a sentence that misses its step is kept out of the story, and the step stays: ' + JSON.stringify(game.report.goal));
+  check(game.score === beforeMiss && game.report.points === 0, 'it scores nothing for the story');
+  check(['The', 'dog', 'ran'].every(w => game.board.tiles.some(t => t.word === w)) && game.sentence.tokens.length === 0,
+        'its words are back on the board, to build the step again');
+  game.carryOn(null);
+  check(game.mode === 'countdown' && game.cue.goal === setting && game.cue.number === 2,
+        'the same step flashes up again');
+  run(NS.CONFIG.storyCueMs + 100);
+  await write(['The', 'dog', 'hid', 'in', 'the', 'barn']);
+  check(game.report.goal.met && game.currentGoal() === problem, 'with a place, the setting is done');
   for (let k = 2; k < goals.length; k++) {
     check(!game.report.story, 'no story before ' + goals.length + ' sentences (' + k + ')');
     game.carryOn(null);
-    await write(k === 2 ? ['The', 'dog', 'hid', 'in', 'the', 'barn'] : ['The', 'dog', 'ran']);
+    await write(['The', 'dog', 'ran']);
   }
   check(game.report.story && game.currentGoal() === null, 'the story is offered after ' + goals.length + ' sentences');
   check(game.storySentences().map(s => s.goal.id).join() === goals.map(g => g.id).join() &&
-        game.storySentences()[2].text === 'The dog hid in the barn.',
-        'each sentence comes with its objective, in the order written');
+        game.storySentences()[1].text === 'The dog hid in the barn.' && game.storySentences().every(s => s.met),
+        'each sentence comes with its step, in the order written');
   game.handleKey({ key: 'ArrowUp', preventDefault() {} });
   game.handleKey({ key: 'Enter', preventDefault() {} });
   check(game.mode === 'checked' && game.report.story, 'a stray key does not skip the story offer');
@@ -1610,7 +1637,10 @@ async function checkStories(index) {
   await write(['The', 'cat', 'hid', 'in', 'the', 'barn']);
   check(game.storySentences().length === 1 && game.hero === 'cat' && game.currentGoal() === setting,
         'one sentence is one sentence of the story, even if it would fit the next idea too');
-  for (let k = 1; k < goals.length; k++) { game.carryOn(null); await write(['The', 'cat', 'ran']); }
+  for (let k = 1; k < goals.length; k++) {
+    game.carryOn(null);
+    await write(k === 1 ? ['The', 'cat', 'sat', 'in', 'the', 'barn'] : ['The', 'cat', 'ran']);
+  }
   check(game.report.story, 'the second story is offered after ' + goals.length + ' more sentences');
   game.skipStory();
   check(game.mode === 'countdown' && game.cue && game.cue.number === 1 && game.storySentences().length === 0,
@@ -1656,11 +1686,34 @@ async function checkStories(index) {
   check(none.stories && none.starter === null && none.favor.size === 0, 'without story ideas, the objectives still work');
   for (const w of ['A', 'stick', 'was', 'near', 'the', 'tree']) none.eat({ word: w, pos: NS.Grammar.posOfWord(animals, w), kind: 'word' });
   none.finishSentence(NS.Checker.check(animals, none.sentence, '.'), '.');
-  check(none.hero === null && none.storySentences().length === 1, 'a stick is no character');
+  check(none.hero === null && none.storySentences().length === 0 && none.currentGoal() === character &&
+        none.report.offStep && /character/.test(none.report.headline), 'a stick is no character, so step 1 comes again');
   none.carryOn(null);
   for (const w of ['The', 'big', 'fox', 'hid']) none.eat({ word: w, pos: NS.Grammar.posOfWord(animals, w), kind: 'word' });
   none.finishSentence(NS.Checker.check(animals, none.sentence, '.'), '.');
-  check(none.hero === 'fox' && none.favor.has('fox'), 'the first person or animal in the story becomes its character, whenever it comes');
+  check(none.hero === 'fox' && none.favor.has('fox'), 'the first person or animal in the story becomes its character');
+
+  // the judge reads every step - also the ones words alone cannot settle, like a problem
+  const stepper = new NS.Game(animals, null, {}, { goals, starters: [] });
+  const finish = (words, step) => {
+    stepper.carryOn(null);              // put the last check card away first
+    for (const w of words) stepper.eat({ word: w, pos: NS.Grammar.posOfWord(animals, w), kind: 'word' });
+    const verdict = { grammatical: true, makes_sense: true, feedback: 'Nice.', suggestion: '', by: 'ai', step };
+    stepper.finishSentence(NS.Checker.decide(NS.Checker.check(animals, stepper.sentence, '.'), verdict), '.', verdict);
+  };
+  finish(['The', 'fox', 'ran'], { fits: true, feedback: 'You met the fox!' });
+  check(stepper.currentGoal() === setting, 'the judge agreeing with the game moves the story on');
+  finish(['The', 'fox', 'hid', 'in', 'the', 'barn'], { fits: true, feedback: '' });
+  finish(['The', 'fox', 'ran'], { fits: false, feedback: 'Nothing goes wrong yet - maybe the fox lost something?' });
+  check(stepper.currentGoal() === problem && stepper.storySentences().length === 2 &&
+        stepper.report.goal.why === 'Nothing goes wrong yet - maybe the fox lost something?',
+        'a sentence the judge says does not do its step stays out, with the judge\'s reason');
+  finish(['The', 'fox', 'ran'], undefined);
+  check(stepper.currentGoal() === develop, 'with no word from the judge on a step words cannot settle, it is taken on trust');
+  stepper.storySlots.length = 0;
+  stepper.aimBoard();
+  finish(['A', 'stick', 'was', 'near', 'the', 'tree'], { fits: true, feedback: '' });
+  check(stepper.currentGoal() === character, 'the judge cannot let in a character the game\'s own check turned down');
   console.log('  story checks done');
 }
 

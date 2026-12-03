@@ -20,6 +20,7 @@ BW.Judge = (function () {
   let state = 'off';          // 'on' once the server says it can judge
   let model = null;
   let saved = {};             // sentence -> verdict, from data/verdicts.json
+  let savedSteps = {};        // story step -> sentence -> { fits, feedback, by }, from the same file
   const asked = new Map();    // sentence -> Promise of a verdict or null, this session
   let fetchFn = (...args) => fetch(...args);
   const START_MS = 6000;      // how long start() waits for each of its answers
@@ -44,6 +45,7 @@ BW.Judge = (function () {
       quick('api/judge').catch(() => null)          // plain http.server, a static host, or no network
     ]);
     saved = (key && key.verdicts) || {};
+    savedSteps = (key && key.steps) || {};
     state = judge && judge.available ? 'on' : 'off';
     model = (judge && judge.model) || null;
     return status();
@@ -62,24 +64,34 @@ BW.Judge = (function () {
     return Promise.race([promise, new Promise(done => setTimeout(() => done(null), ms))]);
   }
 
+  /* A verdict with the answer about its story step, if there is one, as `step`. */
+  function withStep(verdict, step) {
+    return verdict && step ? { ...verdict, step } : verdict || null;
+  }
+
   /* What the judge says about this sentence: { grammatical, makes_sense, feedback,
      suggestion, by } - or null when there is nobody to ask or no answer in time.
+     In Story mode `step` is the id of the story step the sentence is for (data/stories.json),
+     and the verdict also says whether the sentence does that step: `step` is
+     { fits, feedback, by }, or missing when the judge could not say.
      The words are read straight away, so the sentence can carry on changing after. */
-  function ask(pack, sentence, ms) {
+  function ask(pack, sentence, ms, step) {
     const key = keyOf(sentence);
-    if (saved[key]) return Promise.resolve(saved[key]);
-    if (asked.has(key)) return within(asked.get(key), ms);
-    if (state !== 'on') return Promise.resolve(null);
+    const stepSaved = step ? (savedSteps[step] || {})[key] : null;
+    if (saved[key] && (!step || stepSaved)) return Promise.resolve(withStep(saved[key], stepSaved));
+    const id = step ? step + '|' + key : key;
+    if (asked.has(id)) return within(asked.get(id), ms);
+    if (state !== 'on') return Promise.resolve(saved[key] || null);
 
     const words = sentence.tokens.map(t => t.word);
     const answer = getJson('api/judge', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic: pack.id, words })
-    }).then(r => r.verdict || null, () => null);
-    asked.set(key, answer);
+      body: JSON.stringify(step ? { topic: pack.id, words, step } : { topic: pack.id, words })
+    }).then(r => withStep(r.verdict || saved[key], r.step), () => saved[key] || null);
+    asked.set(id, answer);
     // a failed question may be worth asking again later; a real answer is kept
-    answer.then(v => { if (!v) asked.delete(key); });
+    answer.then(v => { if (!v || (step && !v.step)) asked.delete(id); });
     return within(answer, ms);
   }
 

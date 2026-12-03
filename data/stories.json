@@ -1,10 +1,11 @@
 {
-  "about": "Story-building. A story is 5 sentences, each with an idea for it (`goals`, the same for every topic): introduce a character, describe the setting, introduce a problem, develop the story, and resolve the problem. This is Story mode, picked on the setup page: the steps are shown before the story starts, and each one flashes up before its sentence. The ideas are suggestions - every sentence the judge accepts goes into the story. A story idea is picked at random for each story; its `beats` give a few of the topic's words for each objective, and those come out on the board more often while that objective is up (js/board.js). `check` marks an objective the game can check from the words: `character` needs a person or animal as the subject, `setting` needs a place. The others are up to the player. Every word in `beats` must be a word of that topic (tools/test.js checks).",
+  "about": "Story-building. A story is 5 sentences, each with an idea for it (`goals`, the same for every topic): introduce a character, describe the setting, introduce a problem, develop the story, and resolve the problem. This is Story mode, picked on the setup page: the steps are shown before the story starts, and each one flashes up before its sentence. A story idea is picked at random for each story; its `beats` give a few of the topic's words for each objective, and those come out on the board more often while that objective is up (js/board.js). Every sentence has to meet its step before it goes into the story - one that does not is turned down and the player builds that step again. `check` marks a step the game can check from the words alone: `character` needs a person or animal as the subject, `setting` needs a place. `judge` is the rule the AI judge (tools/judge.py) holds each sentence to for its step; with no judge, the steps without a `check` are taken on trust. Every word in `beats` must be a word of that topic (tools/test.js checks).",
   "goals": [
     {
       "id": "character",
       "label": "Introduce a character",
       "ask": "Who is the story about? Start with a person or an animal.",
+      "judge": "A person or an animal (or a story creature like a dragon) is who the sentence is about - the Subject - named with a Noun, so the reader meets them. A Pronoun alone (\"She ran.\") does not introduce anyone, because the reader does not know who that is yet. A sentence about a thing or a place (\"The garden was green.\") does not either.",
       "part": "beginning",
       "check": "character"
     },
@@ -12,6 +13,7 @@
       "id": "setting",
       "label": "Describe the setting",
       "ask": "Where does the story happen? Use a place word.",
+      "judge": "It tells where the story happens: a place is part of what the sentence says (\"The puppy played in the garden.\"). A sentence with no place in it does not.",
       "part": "beginning",
       "check": "setting"
     },
@@ -19,18 +21,21 @@
       "id": "problem",
       "label": "Introduce a problem",
       "ask": "Uh oh! What goes wrong?",
+      "judge": "Something goes wrong or becomes a problem: something is lost, dropped, broken, stuck, scary, dangerous, missing or ruined, or someone is hurt, sad, worried or in trouble. A happy or ordinary moment with nothing wrong (\"The dog played with the ball.\") does not.",
       "part": "middle"
     },
     {
       "id": "develop",
       "label": "Develop the story",
       "ask": "What does your character do about the problem?",
+      "judge": "A character does something - an action, such as looking, searching, running, asking, helping or trying something - that could be them dealing with a problem. A sentence that only says how something looks or feels, with nobody doing anything (\"The ball was red.\"), does not.",
       "part": "middle"
     },
     {
       "id": "resolve",
       "label": "Resolve the problem",
       "ask": "How is the problem solved? How does it end?",
+      "judge": "The problem is solved or the story comes to a good end: something is found, fixed, saved, finished or won, someone is helped, safe, home, happy or thankful. A sentence that starts something new or leaves things going wrong does not.",
       "part": "end"
     }
   ],

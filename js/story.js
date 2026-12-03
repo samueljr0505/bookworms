@@ -93,7 +93,8 @@ BW.Story = {
 
   /* Did a finished sentence meet its objective? Only `character` and `setting` can be told
      from the words - a person or animal as the subject, a place somewhere in it. The others
-     (a problem, a surprise...) are the player's to decide, so any sentence does.
+     (a problem, how it ends...) words alone cannot settle, so the judge reads them
+     (js/game.js checkStep); here any sentence does.
      Returns { met, why } - `why` says what to try when it is not met, with an example from
      `beat` (the story idea's words for it) if it has one - and, for a character, `hero`: the
      person or animal, for the board to bring back. */

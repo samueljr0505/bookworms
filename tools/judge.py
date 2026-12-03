@@ -19,7 +19,14 @@ so a sentence judged once is judged forever, even with no server and no internet
 teacher can open the file and change any answer; set "by" to "teacher" and the judge
 will never overwrite it.
 
-What the judge is sent: the words of the sentence and the topic's word list. Nothing
+In Story mode the game also says which step of the story the sentence is for ("introduce
+a character", "introduce a problem"...), and the judge says whether the sentence does that
+step - by the rule for it in data/stories.json (`judge`). A sentence that does not is kept out
+of the story, and the child builds that step again. Those answers are saved in the same file,
+under "steps", filed by step and then by sentence.
+
+What the judge is sent: the words of the sentence, the topic's word list, and in Story
+mode the story step's rule. Nothing
 else - no names, nothing about who is playing. Only sentences made entirely of the
 game's own word tiles are accepted, so this cannot be used to ask Claude anything else.
 
@@ -42,6 +49,10 @@ Without either, the game still works - it checks with its own rules alone.
 Ask about one sentence from the command line (type the words as the tiles show them):
 
     python3 tools/judge.py animals The quick bird jumped quickly
+
+and whether it does a story step (the step's id from data/stories.json, then the words):
+
+    python3 tools/judge.py animals --step=character The garden was green
 """
 import json
 import os
@@ -163,8 +174,31 @@ ABOUT = (
     "about. The game reads this file, so every sentence here gets the same answer every "
     "time - even with no server and no internet. To overrule the judge, change an answer "
     "and set \"by\" to \"teacher\": the judge never overwrites a teacher. To have the "
-    "judge look at a sentence again, delete its entry."
+    "judge look at a sentence again, delete its entry. \"steps\" holds the Story mode "
+    "answers - does the sentence do its story step (\"fits\") - filed by step, then by "
+    "sentence, and can be overruled the same way."
 )
+
+# The extra question in Story mode, added to the prompt after the sentence.
+STEP_PROMPT = """
+This sentence is for one step of a 5-sentence story the child is building: \
+step "%s" (the child was asked: "%s").
+fits_step: Does the sentence do this step? It does when: %s
+Judge the sentence on its own - you do not see the rest of the story. Be fair, but hold \
+to the step: a good sentence that does a different step does not fit this one.
+step_feedback: one short sentence, 20 words at most, for an eight-year-old. If it fits, \
+say how it does the step. If not, say what this step needs and give an idea using the \
+topic's word tiles. Be warm; never scold.
+(grammatical, makes_sense, feedback and suggestion are about the sentence, as always.)"""
+
+STEP_SCHEMA = {
+    "type": "object",
+    "properties": {**SCHEMA["properties"],
+                   "fits_step": {"type": "boolean"},
+                   "step_feedback": {"type": "string"}},
+    "required": SCHEMA["required"] + ["fits_step", "step_feedback"],
+    "additionalProperties": False,
+}
 
 
 class JudgeError(Exception):
@@ -315,6 +349,19 @@ def load_topics():
     return topics
 
 
+def load_steps():
+    """The story steps from data/stories.json, by id: what the child is asked, and the rule
+    the judge holds the sentence to."""
+    try:
+        with open(os.path.join(ROOT, "data", "stories.json"), encoding="utf-8") as f:
+            goals = json.load(f).get("goals") or []
+    except (OSError, ValueError):
+        return {}
+    return {g["id"]: {"label": g.get("label", g["id"]), "ask": g.get("ask", ""),
+                      "rule": g.get("judge") or g.get("ask", "")}
+            for g in goals if isinstance(g, dict) and g.get("id")}
+
+
 class Store:
     """data/verdicts.json. Re-read whenever it changes on disk, so a teacher's edit counts
     straight away; never written over if a hand edit has broken it."""
@@ -324,6 +371,7 @@ class Store:
         self.lock = threading.Lock()
         self.mtime = None
         self.verdicts = {}
+        self.steps = {}                   # step id -> sentence -> { fits, feedback, by }
         self.broken = None
         self._load()
 
@@ -331,14 +379,16 @@ class Store:
         try:
             mtime = os.path.getmtime(self.path)
         except OSError:
-            self.verdicts, self.mtime, self.broken = {}, None, None
+            self.verdicts, self.steps, self.mtime, self.broken = {}, {}, None, None
             return
         if mtime == self.mtime:
             return
         self.mtime = mtime
         try:
             with open(self.path, encoding="utf-8") as f:
-                self.verdicts = dict(json.load(f).get("verdicts") or {})
+                doc = json.load(f)
+            self.verdicts = dict(doc.get("verdicts") or {})
+            self.steps = {k: dict(v) for k, v in (doc.get("steps") or {}).items() if isinstance(v, dict)}
             self.broken = None
         except (OSError, ValueError, AttributeError) as err:
             if not self.broken:
@@ -346,21 +396,25 @@ class Store:
                     % (os.path.relpath(self.path, ROOT), err))
             self.broken = str(err)
 
-    def get(self, key):
+    def get(self, key, step=None):
+        """The answer for a sentence - or, given a story step, whether it does that step."""
         with self.lock:
             self._load()
-            return self.verdicts.get(key)
+            return (self.steps.get(step) or {}).get(key) if step else self.verdicts.get(key)
 
-    def put(self, key, verdict):
+    def put(self, key, verdict, step=None):
         with self.lock:
             self._load()
             if self.broken:
                 return False
-            old = self.verdicts.get(key)
+            shelf = self.steps.setdefault(step, {}) if step else self.verdicts
+            old = shelf.get(key)
             if old and old.get("by") == "teacher":      # a teacher's ruling stands
                 return False
-            self.verdicts[key] = verdict
+            shelf[key] = verdict
             doc = {"about": ABOUT, "verdicts": self.verdicts}
+            if self.steps:
+                doc["steps"] = self.steps
             # write a copy, then swap it in, so a crash mid-write never leaves half a file
             fd, tmp = tempfile.mkstemp(dir=os.path.dirname(self.path), suffix=".tmp")
             with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -374,6 +428,7 @@ class Store:
 class Judge:
     def __init__(self, client=None, store_path=STORE, probe=True):
         self.topics = load_topics()
+        self.steps = load_steps()
         self.store = Store(store_path)
         self.lock = threading.Lock()
         self.recent = []                  # when recent questions were asked, for PER_MINUTE
@@ -427,26 +482,37 @@ class Judge:
                 "why": self.why}
 
     def handle(self, body):
-        """Answer POST /api/judge. Returns (HTTP status, JSON-ready reply)."""
+        """Answer POST /api/judge. Returns (HTTP status, JSON-ready reply). In Story mode the
+        body names the story step too, and the reply's "step" says whether the sentence does
+        it ({ fits, feedback, by }) - or is null when the judge could not say."""
         try:
-            topic, words = self.validate(body)
+            topic, words, step = self.validate(body)
         except ValueError as err:
             return 400, {"error": str(err)}
         key = render(words)
         saved = self.store.get(key)
-        if saved:
-            return 200, {"key": key, "verdict": saved, "saved": True}
+        saved_step = self.store.get(key, step) if step else None
+        if saved and (not step or saved_step):
+            return 200, {"key": key, "verdict": saved, "step": saved_step, "saved": True}
+        # the sentence has its answer already, but not for this step: hand back what there
+        # is when the step cannot be asked about, and the game's rules decide the step
+        partial = (200, {"key": key, "verdict": saved, "step": None, "saved": True}) if saved else None
         if self.client is None:
-            return 503, {"error": "no judge: " + (self.why or "not set up")}
+            return partial or (503, {"error": "no judge: " + (self.why or "not set up")})
         if not self.allow():
-            return 429, {"error": "the judge is busy - try again in a minute"}
+            return partial or (429, {"error": "the judge is busy - try again in a minute"})
         try:
-            verdict = self.ask(topic, words, key)
+            verdict, fits = self.ask(topic, words, key, step)
         except JudgeError as err:
             log('could not judge "%s": %s' % (key, err))
-            return 502, {"error": str(err)}
-        self.store.put(key, verdict)
-        return 200, {"key": key, "verdict": verdict, "saved": False}
+            return partial or (502, {"error": str(err)})
+        if saved:
+            verdict = saved               # the same sentence always gets the same answer
+        else:
+            self.store.put(key, verdict)
+        if fits is not None:
+            self.store.put(key, fits, step)
+        return 200, {"key": key, "verdict": verdict, "step": fits, "saved": False}
 
     def validate(self, body):
         if not isinstance(body, dict):
@@ -460,7 +526,10 @@ class Judge:
         for w in words:
             if not isinstance(w, str) or w not in topic["tiles"]:
                 raise ValueError("only the topic's word tiles can be judged")
-        return topic, words
+        step = body.get("step")
+        if step is not None and step not in self.steps:
+            raise ValueError("unknown story step")
+        return topic, words, step
 
     def allow(self):
         now = time.monotonic()
@@ -471,22 +540,29 @@ class Judge:
             self.recent.append(now)
             return True
 
-    def ask(self, topic, words, key):
+    def ask(self, topic, words, key, step=None):
+        """Ask about one sentence. Returns (the verdict, and - given a story step - whether
+        it does that step: { fits, feedback, by, model }, else None)."""
         tagged = ", ".join("%s (%s)" % (w, topic["tiles"][w]) for w in words)
         bank = "\n".join("- %s: %s" % (label, ", ".join(ws)) for label, ws in topic["bank"].items())
         prompt = ("Topic: %s\nSentence: %s\nWord by word: %s\nWord tiles in this topic:\n%s"
                   % (topic["name"], key, tagged, bank))
+        schema = SCHEMA
+        if step:
+            info = self.steps[step]
+            prompt += STEP_PROMPT % (info["label"], info["ask"], info["rule"])
+            schema = STEP_SCHEMA
         if isinstance(self.client, Gemini):
-            text, model = self.ask_gemini(prompt)
+            text, model = self.ask_gemini(prompt, schema)
         else:
-            text, model = self.ask_claude(prompt)
+            text, model = self.ask_claude(prompt, schema)
         try:
             answer = json.loads(text)
         except (TypeError, ValueError):
             raise JudgeError("the answer was not the JSON that was asked for")
         if not isinstance(answer, dict):
             raise JudgeError("the answer was not the JSON that was asked for")
-        return {
+        verdict = {
             "grammatical": bool(answer.get("grammatical")),
             "makes_sense": bool(answer.get("makes_sense")),
             "feedback": tidy(answer.get("feedback")),
@@ -494,22 +570,27 @@ class Judge:
             "by": "ai",
             "model": model,
         }
+        fits = None
+        if step and isinstance(answer.get("fits_step"), bool):
+            fits = {"fits": answer["fits_step"], "feedback": tidy(answer.get("step_feedback")),
+                    "by": "ai", "model": model}
+        return verdict, fits
 
-    def ask_gemini(self, prompt):
+    def ask_gemini(self, prompt, schema=SCHEMA):
         try:
-            return self.client.ask(SYSTEM, prompt, gemini_schema(SCHEMA))
+            return self.client.ask(SYSTEM, prompt, gemini_schema(schema))
         except GeminiError as err:
             if err.kind in ("key", "model"):
                 self.off(str(err))
             raise JudgeError(str(err))
 
-    def ask_claude(self, prompt):
+    def ask_claude(self, prompt, schema=SCHEMA):
         response = self.call({
             "model": MODEL,
             "max_tokens": 4096,          # room for the model's thinking as well as the answer
             "system": [{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
             "output_config": {"effort": EFFORT,
-                              "format": {"type": "json_schema", "schema": SCHEMA}},
+                              "format": {"type": "json_schema", "schema": schema}},
             "messages": [{"role": "user", "content": prompt}],
         })
         if response.stop_reason == "refusal":
@@ -573,7 +654,11 @@ def main(argv):
     if judge.client is None:
         print("The judge is off: " + judge.why)
         return 1
-    code, reply = judge.handle({"topic": argv[1], "words": argv[2:]})
+    words = argv[2:]
+    body = {"topic": argv[1], "words": words}
+    if words and words[0].startswith("--step="):
+        body["step"], body["words"] = words[0][len("--step="):], words[1:]
+    code, reply = judge.handle(body)
     print(json.dumps(reply, indent=2, ensure_ascii=False))
     return 0 if code == 200 else 1
 

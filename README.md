@@ -197,21 +197,25 @@ shop, `shop.html`, on things for the worm to wear:
 ## Stories
 
 Playing on your own, the sentences build a **story**, one sentence at a time. Each sentence of
-the story comes with an **idea** for it - a suggestion, not a rule - shown in the purple bar above
-the board (*Sentence 3 of 5 - Idea: Introduce a problem*) and as a checklist in the sidebar:
+the story has a **step** it must do, shown in the purple bar above the board (*Sentence 3 of 5 -
+Introduce a problem*) and as a checklist in the sidebar:
 
-| Sentence | Idea | Checked? |
+| Sentence | Step | Checked by |
 | --- | --- | --- |
-| 1 | Introduce a character | yes - the subject is a person or an animal (*The fox...*, not *A stick...*) |
-| 2 | Describe the setting | yes - it has a place word (*barn*, *castle*, *kitchen*...) |
-| 3 | Introduce a problem | the player's call |
-| 4 | Develop the story - what does the character do about it? | the player's call |
-| 5 | Resolve the problem | the player's call |
+| 1 | Introduce a character | the game - the subject is a person or an animal (*The fox...*, not *A stick...* or *She...*) - and the judge |
+| 2 | Describe the setting | the game - it has a place word (*barn*, *castle*, *kitchen*...) - and the judge |
+| 3 | Introduce a problem | the judge - something goes wrong |
+| 4 | Develop the story - what does the character do about it? | the judge - a character does something |
+| 5 | Resolve the problem | the judge - it is solved, or ends well |
 
-**Every sentence the judge accepts goes into the story**, in the order it was written - nothing is
-redone. Meeting the idea earns a small bonus (`points.goal`, 5) and a ⭐ on the checklist; missing it
-is fine, and the check card just says what the idea was (*The idea was: describe the setting. The
-setting is where the story happens - use a place word, like "barn".*).
+**A sentence goes into the story only when it does its step.** One that does not is turned down
+for the story - its words drop back onto the board and the same step comes up again, with the
+reason on the check card (*Step 1 of 5: Introduce a character. A character is a person or an
+animal...*). Doing the step earns a small bonus (`points.goal`, 5) and a ⭐ on the checklist. The
+rule the judge holds each step to is the step's `judge` text in `data/stories.json`, and its
+answers are saved under `steps` in `data/verdicts.json` (a teacher can overrule them there, like
+any other answer). With no judge (the free GitHub Pages version), the game checks steps 1 and 2
+itself and takes steps 3 to 5 on trust.
 
 **The story is the child's own.** No story is picked in advance and none is named - the child
 gives it a title at the end. The first person or animal the story meets becomes its character,

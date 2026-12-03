@@ -33,6 +33,30 @@
       "model": "gemini-3.5-flash-lite",
       "suggestion": ""
     },
+    "My bird quietly raced": {
+      "by": "ai",
+      "feedback": "Great job! I like how you used quietly to describe the way your bird raced.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "My carrot brought me to the big pond": {
+      "by": "ai",
+      "feedback": "A carrot cannot bring you anywhere because a carrot is not an animal that can move on its own!",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "My duck brought me to the big pond"
+    },
+    "My duck hid quietly": {
+      "by": "ai",
+      "feedback": "Great job! I love how you used the Adverb quietly to tell us how the duck hid.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
     "My stick carried my fox": {
       "by": "ai",
       "feedback": "A stick cannot carry a fox because a stick is much smaller and does not have hands!",
@@ -81,6 +105,14 @@
       "model": "gemini-3.5-flash-lite",
       "suggestion": "She raced across a field"
     },
+    "She ran in my brown horse": {
+      "by": "ai",
+      "feedback": "You can run in a field, but a horse is an animal, not a place!",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "She ran near my brown horse."
+    },
     "She waited under a field": {
       "by": "ai",
       "feedback": "You cannot wait under a field. Try hiding under a tree instead!",
@@ -89,9 +121,41 @@
       "model": "gemini-3.5-flash-lite",
       "suggestion": "She waited under a tree"
     },
+    "The big bird carried me near the hole happily": {
+      "by": "ai",
+      "feedback": "Great job! I love how you used happily at the end to show how the bird felt.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
     "The dog ran": {
       "by": "ai",
       "feedback": "Great job! I like how you used the Noun dog and the Verb ran together to make a wonderful sentence.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "The dog sat": {
+      "by": "ai",
+      "feedback": "Great job! Your sentence is complete and sounds wonderful.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "The dog sat in the barn": {
+      "by": "ai",
+      "feedback": "Great job! The dog sitting in the barn is a complete and correct sentence.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "The garden was big": {
+      "by": "ai",
+      "feedback": "Great job! The word big is a wonderful Adjective to describe the garden.",
       "grammatical": true,
       "makes_sense": true,
       "model": "gemini-3.5-flash-lite",

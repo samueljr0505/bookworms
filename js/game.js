@@ -327,7 +327,9 @@ BW.Game = class Game {
     // The words could already be a whole sentence: ask the judge now, so its answer is
     // usually back before the worm reaches a punctuation mark.
     // (A word party's board has the class's own words, which the judge does not know.)
-    if (this.cfg.judgeEarly && !this.pack.noJudge && this.sentence.canEnd()) BW.Judge.ask(this.pack, this.sentence);
+    if (this.cfg.judgeEarly && !this.pack.noJudge && this.sentence.canEnd()) {
+      BW.Judge.ask(this.pack, this.sentence, undefined, this.stepId());
+    }
 
     this.refill();
     this.notify();
@@ -375,7 +377,9 @@ BW.Game = class Game {
     this.checkMs = this.cfg.checkMs;
     this.pending = { report, mark, verdict: undefined };
     const id = ++this.checkId;
-    const asked = this.pack.noJudge ? Promise.resolve(null) : BW.Judge.ask(this.pack, this.sentence, this.cfg.judgeWaitMs);
+    // in Story mode the judge is also asked whether the sentence does its story step
+    const asked = this.pack.noJudge ? Promise.resolve(null)
+      : BW.Judge.ask(this.pack, this.sentence, this.cfg.judgeWaitMs, this.stepId());
     asked.then(verdict => {
       if (id === this.checkId && this.pending) this.pending.verdict = verdict;
     });
@@ -388,12 +392,12 @@ BW.Game = class Game {
   settle() {
     const { report, mark, verdict } = this.pending;
     this.pending = null;
-    this.finishSentence(BW.Checker.decide(report, verdict), mark);
+    this.finishSentence(BW.Checker.decide(report, verdict), mark, verdict);
     // the class race ran out while this one was being checked - it still counted
     if (this.over) this.stop();
   }
 
-  finishSentence(report, mark) {
+  finishSentence(report, mark, verdict) {
     const words = this.sentence.tokens.length;
     const tokens = this.sentence.tokens.slice();
     const shape = this.sentence.tokens.map(t => BW.Checker.familyId(this.pack, t.pos));
@@ -411,6 +415,24 @@ BW.Game = class Game {
       this.sentence = BW.Grammar.newSentence(this.pack, BW.rng);
       this.refill(lost);
       this.show({ ...report, points: 0, bonus: 0, streak: 0, goal: null, story: false });
+      return;
+    }
+    // Story mode: a sentence has to do its story step to go into the story ("Introduce a
+    // character" needs a character). One that does not is a good sentence, but not for this
+    // step: its words drop back onto the board and the same step comes up again.
+    const step = this.checkStep(tokens, verdict);
+    if (step && !step.met) {
+      BW.Sound.hmm();
+      const lost = this.sentence.reset();
+      this.worm.dropCarried();
+      this.sentence = BW.Grammar.newSentence(this.pack, BW.rng);
+      this.refill(lost);
+      const goal = this.currentGoal();
+      this.show({ ...report, headline: 'Good sentence - but it does not ' + goal.label.toLowerCase() + ' yet.',
+                  praise: '', tip: '', suggestion: '', offStep: true, points: 0, bonus: 0,
+                  streak: this.streak, story: false,
+                  goal: { label: goal.label, met: false, why: step.why, bonus: 0,
+                          number: this.storySlots.length + 1, of: this.goals.length } });
       return;
     }
     if (this.hooks.onSentence) this.hooks.onSentence('correct', text, { shape, mark });
@@ -449,7 +471,7 @@ BW.Game = class Game {
     this.worm.grow += this.cfg.trophyPerSentence;
 
     this.stepMs = Math.max(this.cfg.minStepMs * this.factor(), this.stepMs - this.cfg.speedUpPerSentence);
-    const goal = this.storyGoal(tokens, text);
+    const goal = this.storyGoal(tokens, text, step);
     this.sentence = BW.Grammar.newSentence(this.pack, BW.rng);
     this.refill();
     this.show({ ...report, points, bonus, streak: this.streak, goal, story: this.storyReady() });
@@ -523,16 +545,36 @@ BW.Game = class Game {
     this.favor = new Set(BW.Story.wordsFor(this.starter, this.currentGoal(), this.hero));
   }
 
-  /* Every finished sentence goes into the story, in the order it was written - the objective
-     is a suggestion, not a gate. Meeting it earns a little bonus (points.goal) and a gold dot;
-     missing it is fine, and the check card just says what the idea was. The first person or
-     animal the story meets becomes its character, which the board keeps bringing back.
-     Returns what the check card says about it. */
-  storyGoal(tokens, text) {
-    const goal = this.currentGoal();
+  /* The id of the story step the next sentence is for, for the judge - or undefined. */
+  stepId() {
+    const goal = this.stories ? this.currentGoal() : null;
+    return goal ? goal.id : undefined;
+  }
+
+  /* Does a finished sentence do its story step? The game's own check comes first (a
+     character needs a person or animal as the subject, a setting a place), then the judge's
+     answer, when it gave one: it reads every step, including the ones words alone cannot
+     settle (a problem, how it ends). With no judge, those are taken on trust.
+     Returns { met, why } - or null when there is no story step. */
+  checkStep(tokens, verdict) {
+    const goal = this.stories ? this.currentGoal() : null;
     if (!goal) return null;
     const beat = this.starter && this.starter.beats ? this.starter.beats[goal.id] : null;
     const result = BW.Story.meets(this.pack, goal, tokens, beat);
+    if (!result.met) return result;
+    const judged = verdict && verdict.step;
+    if (judged && judged.fits === false) {
+      return { met: false, why: String(judged.feedback || '').trim() || goal.ask };
+    }
+    return result;
+  }
+
+  /* A sentence that did its story step goes into the story, and earns a little bonus
+     (points.goal). The first person or animal the story meets becomes its character, which
+     the board keeps bringing back. Returns what the check card says about it. */
+  storyGoal(tokens, text, result) {
+    const goal = this.currentGoal();
+    if (!goal || !result) return null;
     this.storySlots.push({ goal, text, met: result.met });
     if (!this.hero) {
       const who = BW.Story.subjectOf(this.pack, tokens).find(t => t.pos === 'noun');

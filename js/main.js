@@ -244,6 +244,7 @@ window.BW = window.BW || {};
 
     $('report-title').textContent = checking ? 'Checking your sentence...'
       : report.repeat ? 'Already on your list!'
+      : report.offStep ? 'Not quite - try this step again!'
       : report.verdict !== 'correct' ? 'Not quite - try again!'
       : CHEERS[game.finished.length % CHEERS.length];
 
@@ -286,24 +287,25 @@ window.BW = window.BW || {};
       : '💡 ' + report.tip + (report.suggestion ? ' Try: ' + report.suggestion : '');
 
     const streak = $('report-streak');
-    streak.hidden = checking || report.repeat || !(report.streak >= 2);
+    streak.hidden = checking || report.repeat || report.offStep || !(report.streak >= 2);
     if (!streak.hidden) {
       streak.textContent = '🔥 ' + report.streak + ' in a row! +' + report.bonus + ' streak bonus';
     }
-    // story-building: did it meet its objective? If not, it stays up for the next sentence
+    // story-building: did it do its story step? If not, it stays out of the story and the
+    // same step comes up again
     const goal = $('report-goal');
     goal.hidden = checking || !report.goal;
     if (report.goal) {
       goal.className = 'report-goal ' + (report.goal.met ? 'met' : 'missed');
-      // every sentence goes into the story; the idea for it is a suggestion
       goal.textContent = report.goal.met
         ? '🎯 Story sentence ' + report.goal.number + ' of ' + report.goal.of + ' - ' + report.goal.label +
           ' ✓' + (report.goal.bonus ? ' +' + report.goal.bonus : '')
-        : '📖 Sentence ' + report.goal.number + ' of ' + report.goal.of + ' is in your story!' +
-          (report.goal.why ? ' (The idea was: ' + report.goal.label.toLowerCase() + '. ' + report.goal.why + ')' : '');
+        : '📖 Step ' + report.goal.number + ' of ' + report.goal.of + ': ' + report.goal.label + '. ' +
+          (report.goal.why || '');
     }
     $('report-after').textContent = checking ? ''
       : report.repeat ? 'You made this one already, so it does not count again. Try a new sentence!'
+      : report.offStep ? 'It is not in your story yet - your words are back on the board. Build this step again!'
       : report.verdict !== 'correct' ? 'It does not count yet - your words are back on the board. Build it again!'
       : '+' + report.points + ' points - it is on your list, and saved for the shop!';
     $('report-go').hidden = checking || !!report.story;

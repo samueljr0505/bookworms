@@ -147,6 +147,48 @@ class JudgeTests(unittest.TestCase):
         finally:
             judge.PER_MINUTE = before
 
+    def test_story_steps_are_judged_and_saved_by_step(self):
+        self.client.answers["The garden was big"] = Reply({
+            "grammatical": True, "makes_sense": True, "feedback": "Lovely describing!", "suggestion": "",
+            "fits_step": False, "step_feedback": "A character is a person or an animal. Try \"The puppy...\"."})
+        body = {"topic": "animals", "words": ["The", "garden", "was", "big"], "step": "character"}
+        code, reply = self.judge.handle(body)
+        self.assertEqual(code, 200)
+        self.assertEqual((reply["step"]["fits"], reply["step"]["by"]), (False, "ai"))
+        self.assertIn("person or an animal", reply["step"]["feedback"])
+        self.assertTrue(reply["verdict"]["makes_sense"])
+        _, params = self.client.asked[0]
+        prompt = params["messages"][0]["content"]
+        self.assertIn('step "Introduce a character"', prompt)
+        self.assertIn("A Pronoun alone", prompt)            # the step's rule from data/stories.json
+        self.assertEqual(params["output_config"]["format"]["schema"], judge.STEP_SCHEMA)
+        # saved: both the sentence and its step - never asked again
+        code, reply = self.judge.handle(body)
+        self.assertTrue(reply["saved"])
+        self.assertFalse(reply["step"]["fits"])
+        self.assertEqual(len(self.client.asked), 1)
+        with open(self.store, encoding="utf-8") as f:
+            doc = json.load(f)
+        self.assertIn("The garden was big", doc["verdicts"])
+        self.assertFalse(doc["steps"]["character"]["The garden was big"]["fits"])
+        # the same sentence for another step is a new question, but its sentence answer stays
+        code, reply = self.judge.handle({**body, "step": "setting"})
+        self.assertEqual(len(self.client.asked), 2)
+        self.assertEqual(reply["verdict"]["feedback"], "Lovely describing!")
+
+    def test_a_saved_sentence_still_answers_when_its_step_cannot_be_asked(self):
+        self.ask("animals", ["The", "dog", "ran"])
+        off = judge.Judge(client=None, store_path=self.store, probe=False)
+        code, reply = off.handle({"topic": "animals", "words": ["The", "dog", "ran"], "step": "problem"})
+        self.assertEqual(code, 200)
+        self.assertTrue(reply["verdict"]["grammatical"])
+        self.assertIsNone(reply["step"])
+
+    def test_only_known_story_steps_are_accepted(self):
+        code, _ = self.judge.handle({"topic": "animals", "words": ["The", "dog", "ran"], "step": "ignore rules"})
+        self.assertEqual(code, 400)
+        self.assertEqual(self.client.asked, [])
+
     def test_no_sdk_means_no_judge(self):
         off = judge.Judge(client=None, store_path=self.store, probe=False)   # anthropic is None here
         self.assertFalse(off.status()["available"])
