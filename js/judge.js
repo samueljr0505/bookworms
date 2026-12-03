@@ -22,6 +22,7 @@ BW.Judge = (function () {
   let saved = {};             // sentence -> verdict, from data/verdicts.json
   const asked = new Map();    // sentence -> Promise of a verdict or null, this session
   let fetchFn = (...args) => fetch(...args);
+  const START_MS = 6000;      // how long start() waits for each of its answers
 
   async function getJson(url, init) {
     const r = await fetchFn(url, init);
@@ -34,18 +35,17 @@ BW.Judge = (function () {
   async function start(options) {
     if (options && options.fetch) fetchFn = options.fetch;
     asked.clear();
-    try {
-      saved = (await getJson('data/verdicts.json')).verdicts || {};
-    } catch (err) {
-      saved = {};
-    }
-    try {
-      const s = await getJson('api/judge');
-      state = s.available ? 'on' : 'off';
-      model = s.model || null;
-    } catch (err) {
-      state = 'off';          // plain http.server, a static host, or no network
-    }
+    // The game waits for this before it starts, so neither question may hold it up for long:
+    // one with no answer in START_MS counts as no answer (no saved answers, no judge).
+    const quick = url => Promise.race([getJson(url), new Promise((_, fail) =>
+      setTimeout(() => fail(new Error(url + ' did not answer in time')), START_MS))]);
+    const [key, judge] = await Promise.all([
+      quick('data/verdicts.json').catch(() => null),
+      quick('api/judge').catch(() => null)          // plain http.server, a static host, or no network
+    ]);
+    saved = (key && key.verdicts) || {};
+    state = judge && judge.available ? 'on' : 'off';
+    model = (judge && judge.model) || null;
     return status();
   }
 

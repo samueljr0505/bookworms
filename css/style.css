@@ -91,6 +91,7 @@ main {
   display: flex; gap: 20px; justify-content: center;
   align-items: flex-start; flex-wrap: wrap;
 }
+main[hidden] { display: none; }     /* the game, while it loads: no empty board under "Loading..." */
 
 .stage { display: flex; flex-direction: column; gap: 10px; }
 
