@@ -485,13 +485,88 @@ window.BW = window.BW || {};
     return report;
   }
 
+  /* What Real mode's word lists keep apart, for a sentence built with the looser rules: the
+     kinds of Noun. Real mode only lets beings (people and animals - "noun", and the
+     Pronouns) do things or have feelings, and only lets things be carried, kicked or eaten.
+     The looser rules let any Noun go anywhere, and the judge says whether it makes sense; when
+     the judge cannot answer, this keeps "The acorn seemed hungry." and "The barn ran." from
+     counting. It knows every word of the topic, the extra judge-mode words too, because it
+     goes by the kind of Noun the word is. Returns why it does not make sense, or ''. */
+  const BEINGS = ['noun', 'subjectPronoun', 'objectPronoun'];
+  const LIFELESS = ['thing', 'mass', 'place'];
+  const ACTIONS = ['move', 'stay', 'take', 'push', 'see', 'use', 'give'];
+  const LINKS = ['be', 'seem', 'look', 'taste', 'smell'];
+  function kindProblem(pack, tokens) {
+    const fam = pos => pack.pos[pos] && pack.pos[pos].family;
+    const naming = t => BEINGS.includes(t.pos) || LIFELESS.includes(t.pos);
+    const isVerb = t => ACTIONS.includes(t.pos) || LINKS.includes(t.pos);
+    const first = tokens.findIndex(isVerb);
+    if (first < 0) return '';
+    const lifeless = tokens.slice(0, first).find(t => LIFELESS.includes(t.pos));
+    let verb = null, afterPrep = false;
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i];
+      if (isVerb(t)) {
+        verb = t; afterPrep = false;
+        // "The barn ran.", "The bone chased the dog."
+        if (ACTIONS.includes(t.pos) && lifeless) {
+          return '"' + lifeless.word + '" is not alive, so it cannot do what "' + t.word +
+                 '" says - only people and animals can.';
+        }
+        continue;
+      }
+      if (fam(t.pos) === 'preposition') { afterPrep = true; continue; }
+      if (t.pos === 'mood') {
+        // a feeling word describes the Noun after it ("the hungry acorn") - or, after was,
+        // seemed or looked with no Noun to follow, the Subject ("The acorn seemed hungry")
+        const rest = tokens.slice(i + 1);
+        const next = rest.findIndex(x => naming(x) || isVerb(x) || fam(x.pos) === 'preposition');
+        const described = next >= 0 && naming(rest[next]) ? rest[next]
+          : verb && LINKS.includes(verb.pos) ? lifeless : null;
+        if (described && LIFELESS.includes(described.pos)) {
+          return '"' + t.word + '" is a feeling, and only people and animals have feelings - not "' +
+                 described.word + '".';
+        }
+        continue;
+      }
+      if (!verb || afterPrep || !naming(t)) {
+        if (naming(t)) afterPrep = false;    // the place after a Preposition closes its phrase
+        continue;
+      }
+      // the Object of a verb: "kicked the coach", "ate the dog", "carried the barn"
+      if (['push', 'use'].includes(verb.pos) && BEINGS.includes(t.pos)) {
+        return '"' + verb.word + '" is something you do to things, not to "' + t.word + '".';
+      }
+      if (['take', 'push', 'use', 'give'].includes(verb.pos) && t.pos === 'place') {
+        return '"' + verb.word + '" needs a thing, and "' + t.word + '" is a place.';
+      }
+    }
+    return '';
+  }
+
   /* Real mode's own meaning check, for a sentence built with the looser rules: the topic's
      clashes, and its meaning list (js/sense.js) - "a horse is too big for a mouse to carry".
      Words the meaning list does not know (pronouns, two Adjectives) are never blocked, and
      its rules about wording - which Preposition, "my" or "the" - are left to the judge: only
      whether it could really happen counts. Returns why it does not make sense, or ''. */
   function strictProblem(pack, sentence, tokens) {
-    const strict = { ...pack, meaning: pack.strictMeaning || null, clashes: pack.strictClashes || [] };
+    const kind = kindProblem(pack, tokens);
+    if (kind) return kind;
+    // A clash between a Preposition and a place ("across" the "nest") is only about the place
+    // that Preposition leads to: "swam across the pond to the nest" has two where-phrases.
+    const fam = pos => pack.pos[pos] && pack.pos[pos].family;
+    const leadsTo = new Map();               // place -> the Preposition right before it
+    let prep = null;
+    for (const t of tokens) {
+      if (fam(t.pos) === 'preposition') prep = t.word;
+      else if (t.pos === 'place' && prep) { leadsTo.set(t.word, prep); prep = null; }
+    }
+    const preps = new Set(tokens.filter(t => fam(t.pos) === 'preposition').map(t => t.word));
+    const clashes = (pack.strictClashes || []).filter(c => {
+      const [p, place] = preps.has(c[0]) ? [c[0], c[1]] : preps.has(c[1]) ? [c[1], c[0]] : [];
+      return !p || !leadsTo.has(place) || leadsTo.get(place) === p;
+    });
+    const strict = { ...pack, meaning: pack.strictMeaning || null, clashes };
     const clash = clashIn(strict, sentence);
     if (clash) {
       return '"' + clash.first + '" and "' + clash.second + '" do not go together' + (clash.why ? ': ' + clash.why + '.' : '.');

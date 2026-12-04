@@ -45,7 +45,10 @@ BW.CONFIG = {
   // for at least this long.
   checkMs: 900,
   // How long to wait for the judge's note (tools/judge.py) before going on without it.
-  judgeWaitMs: 7000,
+  // Gemini's free model takes about 7 to 10 seconds to answer, so this leaves it room. It
+  // stays under a class race's grace time (GRACE_MS in tools/classroom.py, 15 seconds), so
+  // a sentence finished just before the bell still counts.
+  judgeWaitMs: 12000,
   // The judge has the last word: a sentence it says does not sound right - or, in Real mode,
   // does not make sense - does not count, and the child is told why. The rules still guide
   // the worm word by word, and decide alone whenever the judge cannot answer (no key, no

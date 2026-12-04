@@ -62,6 +62,15 @@ LINK_HEADERS = ("Cf-Connecting-Ip", "Cf-Ray", "X-Forwarded-For")
 HOSTED_URL = (os.environ.get("BOOKWORMS_PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
 
 
+class Server(ThreadingHTTPServer):
+    """A whole class opens the game at once. Python's server holds only 5 connections waiting
+    to be picked up, and a burst of more is turned away - online, Render then shows those
+    students an error (502). This holds plenty, and a stuck connection does not keep the
+    server from stopping."""
+    request_queue_size = 128
+    daemon_threads = True
+
+
 class NoCacheHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
@@ -323,7 +332,7 @@ def main():
             print("  judge: the game will check sentences with its own rules.", file=sys.stderr)
     # this computer only: everyone else comes in through the link. A hosted server listens to
     # everyone - the host's front door is the only way in
-    server = ThreadingHTTPServer(("0.0.0.0" if HOSTED_URL else "127.0.0.1", port), NoCacheHandler)
+    server = Server(("0.0.0.0" if HOSTED_URL else "127.0.0.1", port), NoCacheHandler)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
