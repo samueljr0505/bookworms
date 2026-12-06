@@ -84,7 +84,7 @@ EFFORT = os.environ.get("BOOKWORMS_JUDGE_EFFORT", "low")
 # Gemini's free tier allows 15 a minute, so the judge stops there rather than be turned down.
 PER_MINUTE = int(os.environ.get("BOOKWORMS_JUDGE_PER_MINUTE") or (15 if PROVIDER == "gemini" else 30))
 # Sentences can join two Subjects, two Objects or two actions with "and", so allow room.
-MAX_WORDS = 26
+MAX_WORDS = 32
 # If the model declines a request, the API retries it on a model Anthropic picks for that
 # kind of decline, instead of handing back no answer at all.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -163,6 +163,13 @@ Some sentences built from other word lists, and how to judge them:
 "The duck swam across the pond to the nest." - sounds right (two where-phrases are fine) and makes sense.
 "The kitten seemed sleepy." - sounds right and makes sense.
 "The rock felt happy." - sounds right, but does not make sense: a rock has no feelings.
+"Yesterday the fox hid in the den." - sounds right (an Adverb like "Yesterday" or "Then" can start a sentence) and makes sense.
+"The bear slept again." - sounds right (an Adverb like "again" or "today" can end it) and makes sense.
+"The fox ran quickly into the den." - sounds right (the Adverb can come right after the Verb) and makes sense.
+"The girl played with the kite." - sounds right and makes sense.
+"The bear slept but the fox ran." - sounds right (the Conjunction "but" joins two things that happened) and makes sense.
+"The kite was very big and red." - sounds right ("very" is an Adverb that goes before an Adjective) and makes sense.
+"Yesterday the fox ran tomorrow." - does not make sense: it cannot be yesterday and tomorrow at once.
 """
 
 SCHEMA = {

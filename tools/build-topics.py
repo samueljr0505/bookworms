@@ -99,15 +99,22 @@ FAMILY_OF = {
     "adverb": "adverb",
     "motionPrep": "preposition",  # into, toward: where something went
     "placePrep": "preposition",   # in, near: where something was
-    "conjunction": "conjunction", # and: joins two words or two actions
+    "conjunction": "conjunction", # and, but: joins two words or two actions
+    "opener": "adverb",           # Yesterday, Then: when it happened, at the start
+    "when": "adverb",             # today, again: when it happened, at the end
+    "intensifier": "adverb",      # very, really: how much, before an Adjective
 }
 
 # Words that come in only when the AI judge can say whether a sentence makes sense (and in
 # Silly mode, where nothing has to). Real mode without the judge keeps to the topic's own
 # lists, because every word there needs its meaning written down (MEANING, FITS) first.
 JUDGED_WORDS = {
-    "conjunction": ["and"],
+    "conjunction": ["and", "but"],
     "seem": ["looked", "seemed", "felt"],
+    "placePrep": ["with"],
+    "opener": ["Yesterday", "Today", "Then", "Suddenly", "Later"],
+    "when": ["today", "yesterday", "again", "later", "tonight"],
+    "intensifier": ["very", "really"],
 }
 
 # Shared by every topic. A capital letter starts a sentence and a small one goes in the
@@ -232,9 +239,14 @@ def silly_grammar(words):
     has = lambda *kinds: all(words.get(k) for k in kinds)
     either = lambda *kinds: " | ".join(k for k in kinds if words.get(k))
     joins = has("conjunction")
+    but = "but" in words.get("conjunction", [])
     rules = {}
     rules["adj"] = either("adjective", "mood", "quality")
-    rules["adjs"] = "<adj> <adj>?"                  # one Adjective, or two: "big fluffy"
+    # "very" or "really" can go before an Adjective: "a very big dog", "was really sleepy"
+    rules["adjv"] = "intensifier? <adj>" if has("intensifier") else "<adj>"
+    rules["adjs"] = "<adjv> <adj>?"                 # one Adjective, or two: "big fluffy"
+    # after was / seemed, two Adjectives are joined by "and": "was big and fluffy"
+    rules["pred"] = "<adjv> ( 'and' <adjv> )?" if joins else "<adjv>"
     rules["anyNoun"] = either("noun", "thing", "place")
     rules["one"] = "determiner <adjs>? <anyNoun>"
     if has("mass"):
@@ -254,9 +266,13 @@ def silly_grammar(words):
     rules["wheres"] = "<where> <where>?"
     rules["ats"] = "<at> <at>?"
 
-    # What happens, without its Subject. An Adverb can come before the verb or at the end.
+    # What happens, without its Subject. An Adverb can come before the verb or at the end -
+    # or, when a where-phrase follows, straight after the verb: "ran quickly into the barn".
     def acting(verb, after):
-        return ("( adverb %s %s | %s %s adverb? )" % (verb, after, verb, after)).replace("  ", " ")
+        alts = ["adverb %s %s" % (verb, after), "%s %s adverb?" % (verb, after)]
+        if after.endswith("?") and " " not in after.strip():
+            alts.append("%s adverb %s" % (verb, after[:-1]))
+        return "( " + " | ".join(alts) + " )"
 
     # The first thing that happened can be long - two Objects, two where-phrases. A second
     # one, after "and", stays short - one Object, one where-phrase - so the sentence does too.
@@ -279,27 +295,35 @@ def silly_grammar(words):
     more = ""
     if joins and acts:
         # "and" adds a second thing that happened: "The dog ran and jumped into the pond."
+        # With "but" (or "and") it can be someone else doing it: "The dog ran but the cat slept."
         # One named rule per kind ("act-moving"...), so a pack with fewer verbs (a word party,
         # js/party.js) can keep the kinds it has words for.
         second = actions("<someone>", "<where>", "<at>")
         for sid, *_, shape in second:
             rules["act-" + sid] = shape
         rules["act"] = " | ".join("<act-%s>" % sid for sid, *_ in second)
-        more = " ( 'and' <act> )?"
+        join = "( 'and' | 'but' )" if but else "'and'"
+        more = " ( %s <one>? <act> )?" % join
     structures = [(sid, name, blocks, "<subject> %s%s" % (shape, more)) for sid, name, blocks, shape in acts]
 
     linking = either("taste", "smell", "look")
     if linking:
         # "tastes" is singular, so no pronouns here: "I tastes sweet" is not English
         structures.append(("tasting", "Describing sentence", ["Subject", "Verb", "Complement"],
-                           "<anything> ( %s ) <adj>" % linking))
+                           "<anything> ( %s ) <pred>" % linking))
     if has("seem"):
         # looked, seemed, felt: like "was", but saying how someone or something seemed
-        structures.append(("seeming", "Describing sentence", ["Subject", "Verb", "Complement"],
-                           "<subject> seem <adj>"))
+        structures.append(("seeming", "Describing sentence", ["Subject", "Verb", "Complement", "Modifier?"],
+                           "<subject> seem <pred> <at>?"))
     structures.append(("describing", "Describing sentence", ["Subject", "Verb", "Complement", "Modifier?"],
-                       "<subjectOne> 'was' ( <adj> <at>? | 'a' <adjs>? <anyNoun> <at>? | <at> )"
-                       " | <subjectMany> 'were' ( <adj> <at>? | <at> )"))
+                       "<subjectOne> 'was' ( <pred> <at>? | 'a' <adjs>? <anyNoun> <at>? | <at> )"
+                       " | <subjectMany> 'were' ( <pred> <at>? | <at> )"))
+    # when it happened: at the start ("Yesterday the dog ran.") or at the end ("...again.")
+    head = "opener? " if has("opener") else ""
+    tail = " when?" if has("when") else ""
+    if head or tail:
+        structures = [(sid, name, blocks, "%s( %s )%s" % (head, shape, tail))
+                      for sid, name, blocks, shape in structures]
     return rules, structures
 
 

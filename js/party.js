@@ -82,7 +82,8 @@ BW.Party = (function () {
     take: ['take', 'push', 'see', 'use'],
     adverb: ['adverb']
   };
-  const GLUE = ['determiner', 'subjectPronoun', 'objectPronoun', 'be', 'motionPrep', 'placePrep', 'conjunction'];
+  const GLUE = ['determiner', 'subjectPronoun', 'objectPronoun', 'be', 'motionPrep', 'placePrep', 'conjunction',
+                'opener', 'when', 'intensifier'];
   const TOP_UP = 4;    // a list with fewer of the class's words than this is topped up from the topic
 
   /* `pack` is a topic in Silly mode (BW.Grammar.forMode(topic, 'silly')); `bank` is the class's

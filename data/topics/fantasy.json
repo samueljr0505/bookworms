@@ -981,7 +981,7 @@
     ]
   },
   "silly": {
-    "sentenceCount": 37990651794663804416855164257685012112436872,
+    "sentenceCount": 2372504094943001151034073770097324720962113588548595720,
     "families": {
       "determiner": {
         "label": "Determiner",
@@ -1164,6 +1164,24 @@
         "hint": "joins words together: and",
         "color": "#e6c84f",
         "family": "conjunction"
+      },
+      "opener": {
+        "label": "Adverb",
+        "hint": "how it happened: slowly",
+        "color": "#c79ae0",
+        "family": "adverb"
+      },
+      "when": {
+        "label": "Adverb",
+        "hint": "how it happened: slowly",
+        "color": "#c79ae0",
+        "family": "adverb"
+      },
+      "intensifier": {
+        "label": "Adverb",
+        "hint": "how it happened: slowly",
+        "color": "#c79ae0",
+        "family": "adverb"
       }
     },
     "words": {
@@ -1332,15 +1350,37 @@
         "near",
         "under",
         "behind",
-        "inside"
+        "inside",
+        "with"
       ],
       "conjunction": [
-        "and"
+        "and",
+        "but"
+      ],
+      "opener": [
+        "Yesterday",
+        "Today",
+        "Then",
+        "Suddenly",
+        "Later"
+      ],
+      "when": [
+        "today",
+        "yesterday",
+        "again",
+        "later",
+        "tonight"
+      ],
+      "intensifier": [
+        "very",
+        "really"
       ]
     },
     "rules": {
       "adj": "adjective | mood | quality",
-      "adjs": "<adj> <adj>?",
+      "adjv": "intensifier? <adj>",
+      "adjs": "<adjv> <adj>?",
+      "pred": "<adjv> ( 'and' <adjv> )?",
       "anyNoun": "noun | thing | place",
       "one": "determiner <adjs>? <anyNoun>",
       "anything": "<one>",
@@ -1354,8 +1394,8 @@
       "where": "<to> | <at>",
       "wheres": "<where> <where>?",
       "ats": "<at> <at>?",
-      "act-moving": "( adverb move <where>? | move <where>? adverb? )",
-      "act-staying": "( adverb stay <at>? | stay <at>? adverb? )",
+      "act-moving": "( adverb move <where>? | move <where>? adverb? | move adverb <where> )",
+      "act-staying": "( adverb stay <at>? | stay <at>? adverb? | stay adverb <at> )",
       "act-take": "( adverb take <someone> <where>? | take <someone> <where>? adverb? )",
       "act-push": "( adverb push <someone> <where>? | push <someone> <where>? adverb? )",
       "act-see": "( adverb see <someone> <at>? | see <someone> <at>? adverb? )",
@@ -1376,7 +1416,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb move <wheres>? | move <wheres>? adverb? ) ( 'and' <act> )?"
+        "shape": "opener? ( <subject> ( adverb move <wheres>? | move <wheres>? adverb? | move adverb <wheres> ) ( ( 'and' | 'but' ) <one>? <act> )? ) when?"
       },
       {
         "id": "fantasy-silly-staying",
@@ -1390,7 +1430,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb stay <ats>? | stay <ats>? adverb? ) ( 'and' <act> )?"
+        "shape": "opener? ( <subject> ( adverb stay <ats>? | stay <ats>? adverb? | stay adverb <ats> ) ( ( 'and' | 'but' ) <one>? <act> )? ) when?"
       },
       {
         "id": "fantasy-silly-take",
@@ -1405,7 +1445,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb take <someones> <wheres>? | take <someones> <wheres>? adverb? ) ( 'and' <act> )?"
+        "shape": "opener? ( <subject> ( adverb take <someones> <wheres>? | take <someones> <wheres>? adverb? ) ( ( 'and' | 'but' ) <one>? <act> )? ) when?"
       },
       {
         "id": "fantasy-silly-push",
@@ -1420,7 +1460,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb push <someones> <wheres>? | push <someones> <wheres>? adverb? ) ( 'and' <act> )?"
+        "shape": "opener? ( <subject> ( adverb push <someones> <wheres>? | push <someones> <wheres>? adverb? ) ( ( 'and' | 'but' ) <one>? <act> )? ) when?"
       },
       {
         "id": "fantasy-silly-see",
@@ -1435,7 +1475,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb see <someones> <at>? | see <someones> <at>? adverb? ) ( 'and' <act> )?"
+        "shape": "opener? ( <subject> ( adverb see <someones> <at>? | see <someones> <at>? adverb? ) ( ( 'and' | 'but' ) <one>? <act> )? ) when?"
       },
       {
         "id": "fantasy-silly-use",
@@ -1450,7 +1490,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> ( adverb use <someones> <at>? | use <someones> <at>? adverb? ) ( 'and' <act> )?"
+        "shape": "opener? ( <subject> ( adverb use <someones> <at>? | use <someones> <at>? adverb? ) ( ( 'and' | 'but' ) <one>? <act> )? ) when?"
       },
       {
         "id": "fantasy-silly-giving",
@@ -1465,7 +1505,7 @@
           ".",
           "!"
         ],
-        "shape": "<subject> adverb? give ( <someone> <someones> | <someones> ( 'to' <someone> )? ) ( 'and' <act> )?"
+        "shape": "opener? ( <subject> adverb? give ( <someone> <someones> | <someones> ( 'to' <someone> )? ) ( ( 'and' | 'but' ) <one>? <act> )? ) when?"
       },
       {
         "id": "fantasy-silly-seeming",
@@ -1473,13 +1513,14 @@
         "blocks": [
           "Subject",
           "Verb",
-          "Complement"
+          "Complement",
+          "Modifier?"
         ],
         "end": [
           ".",
           "!"
         ],
-        "shape": "<subject> seem <adj>"
+        "shape": "opener? ( <subject> seem <pred> <at>? ) when?"
       },
       {
         "id": "fantasy-silly-describing",
@@ -1494,7 +1535,7 @@
           ".",
           "!"
         ],
-        "shape": "<subjectOne> 'was' ( <adj> <at>? | 'a' <adjs>? <anyNoun> <at>? | <at> ) | <subjectMany> 'were' ( <adj> <at>? | <at> )"
+        "shape": "opener? ( <subjectOne> 'was' ( <pred> <at>? | 'a' <adjs>? <anyNoun> <at>? | <at> ) | <subjectMany> 'were' ( <pred> <at>? | <at> ) ) when?"
       }
     ],
     "clashes": [

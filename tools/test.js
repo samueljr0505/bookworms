@@ -361,7 +361,14 @@ const SILLY_CASES = {
     ['They were hungry', 'correct', ''],
     ['He was a dog', 'correct', ''],
     ['They was hungry', 'wrong', 'order', '"They" goes with "were", not "was"'],
-    ['him found the map', 'wrong', 'capital,order', 'starts with a Pronoun or a Determiner'],
+    ['him found the map', 'wrong', 'capital,order', 'starts with an Adverb, a Pronoun or a Determiner'],
+    // the room the judge gives: when, "with", "but", "very", an Adverb before a where-phrase
+    ['Yesterday the dog ran', 'correct', ''],
+    ['The cat played with the ball again', 'correct', ''],
+    ['The dog ran but the cat slept', 'correct', ''],
+    ['The puppy was very sleepy and happy', 'correct', ''],
+    ['The dog ran quickly into the barn', 'correct', ''],
+    ['Then I hid under the tree tonight', 'correct', ''],
     ['I watched me', 'wrong', 'sense', 'myself'],
     ['The happy dog was happy', 'wrong', 'sense', '"happy" is used twice']
   ],

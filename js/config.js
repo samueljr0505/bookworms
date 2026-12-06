@@ -23,7 +23,7 @@ BW.CONFIG = {
   },
 
   wordsOnBoard: 9,         // how many word tiles float around at once
-  minValidWords: 3,        // always keep at least this many tiles the worm would eat next
+  minValidWords: 4,        // always keep at least this many tiles the worm would eat next (a fifth, sometimes)
 
   // The worm's body spells out the sentence: one letter per body square. So eating a long
   // word makes you a lot longer. Each finished sentence leaves this many squares behind

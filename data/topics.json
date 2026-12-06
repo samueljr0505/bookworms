@@ -7,7 +7,7 @@
       "emoji": "\ud83d\udc3e",
       "file": "topics/animals.json",
       "sentences": 4503633900,
-      "sillySentences": 944131207124128279777775812053227113792378
+      "sillySentences": 41648763070547515694525856218786150856325446241457880
     },
     {
       "id": "school",
@@ -15,7 +15,7 @@
       "emoji": "\ud83c\udf92",
       "file": "topics/school.json",
       "sentences": 4281518268,
-      "sillySentences": 4765853903799425714503353468125210380703832
+      "sillySentences": 306622162242263024820973927540247453048152652100139956
     },
     {
       "id": "food",
@@ -23,7 +23,7 @@
       "emoji": "\ud83c\udf4e",
       "file": "topics/food.json",
       "sentences": 1242217200,
-      "sillySentences": 3194493818485412468791103841318979581509739
+      "sillySentences": 223105271890094046819730133620841716160136734019944760
     },
     {
       "id": "fantasy",
@@ -31,7 +31,7 @@
       "emoji": "\ud83d\udc09",
       "file": "topics/fantasy.json",
       "sentences": 9425201724,
-      "sillySentences": 37990651794663804416855164257685012112436872
+      "sillySentences": 2372504094943001151034073770097324720962113588548595720
     },
     {
       "id": "sports",
@@ -39,7 +39,7 @@
       "emoji": "\u26bd",
       "file": "topics/sports.json",
       "sentences": 3748036236,
-      "sillySentences": 1014714292281042813302152126964968972561890
+      "sillySentences": 41810581215294060996295329251149355958128408428241640
     }
   ]
 }

@@ -75,8 +75,16 @@ BW.Board = class Board {
     const valid = [];
     const wrong = [];
     const isValid = item => sentence.fits(item.word, item.pos);
+    // A capital letter only ever starts a sentence, so once it has begun the board carries
+    // no capitalised tiles ("The", "Yesterday", "He") - only "I" and names, which keep theirs.
+    const started = sentence.tokens.length > 0;
+    const capitalOk = item => !started || sentence.capitalFits(item.word, item.pos, sentence.tokens.length);
     for (const pos of Object.keys(pack.words)) {
-      for (const word of pack.words[pos]) (isValid({ word, pos }) ? valid : wrong).push({ word, pos });
+      for (const word of pack.words[pos]) {
+        const item = { word, pos };
+        if (isValid(item)) valid.push(item);
+        else if (capitalOk(item)) wrong.push(item);
+      }
     }
 
     const chosen = [];
@@ -93,7 +101,7 @@ BW.Board = class Board {
     returned.forEach(add);
 
     const total = Math.max(cfg.wordsOnBoard, chosen.length + cfg.minValidWords);
-    const wantValid = cfg.minValidWords + BW.rng.int(2);   // a couple of right answers, sometimes three
+    const wantValid = cfg.minValidWords + BW.rng.int(2);   // four right answers, sometimes five
 
     const take = (list, n) => {
       for (const item of BW.rng.shuffle(list)) {
@@ -105,6 +113,14 @@ BW.Board = class Board {
     if (favor && favor.size) {
       take(valid.filter(item => favor.has(item.word)), 1);
       take(wrong.filter(item => favor.has(item.word)), 1);
+    }
+    // Real mode with the judge on: the shapes let anything through and the judge turns down
+    // nonsense, so most of the right answers are ones that also make sense (js/sense.js, the
+    // topic's own meaning list), where there are any - a silly one or two can still turn up.
+    if (pack.loose && pack.strictMeaning && BW.Sense) {
+      const strict = { ...pack, meaning: pack.strictMeaning };
+      const sensible = valid.filter(item => BW.Sense.fits(strict, sentence.tokens, item.word, item.pos));
+      take(sensible, wantValid - 1 - chosen.filter(isValid).length);
     }
     take(valid, wantValid - chosen.filter(isValid).length);
     take(wrong, total - chosen.length);
