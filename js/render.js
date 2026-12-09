@@ -83,8 +83,6 @@ BW.Renderer = class Renderer {
     this.fx.update(dt);
     this.fx.draw(ctx);
     this.drawWorm(state);
-    // the little "[Noun]" tag by the worm's head (the Helper button's Bubble)
-    if (state.mode === 'playing' && state.lookFor && state.helper === 'bubble') this.drawLookFor(state, W, H, now);
     this.drawPopups(now);
 
     ctx.restore();
@@ -192,7 +190,6 @@ BW.Renderer = class Renderer {
     BW.WormArt.words(ctx, this.letterSpots(worm, labels, p, state.pack), cell, this.font);
 
     const h = at(0);
-    this.headAt = h;            // where the "Find a Noun!" bubble hangs from
     const gulp = Math.max(0, 1 - (now - (worm.gulpAt || 0)) / 240);
     BW.WormArt.head(ctx, h.x, h.y, cell, worm.dir, this.skin, now, {
       neck: cells.length > 1 ? at(1) : null,
@@ -233,62 +230,6 @@ BW.Renderer = class Renderer {
   tailPoint(worm) {
     const c = worm.cells[worm.cells.length - 1];
     return { x: (c.x + 0.5) * this.cell, y: (c.y + 0.5) * this.cell };
-  }
-
-  /* The tag that rides along with the worm's head: just the kinds of word to look for next,
-     each a chip in the colour of its tiles - [Noun] [Adjective] - and [. !] once the sentence
-     could end. About the size of one word tile, so it hides next to nothing; it hangs on the
-     side of the head the worm is not heading for, and pops each time it changes. The whole
-     story - "Find a Noun", the sentence so far - is in the banner above the board. */
-  drawLookFor(state, W, H, now) {
-    const look = state.lookFor;
-    const head = this.headAt;
-    if (!head || (!look.kinds.length && !look.marks.length)) return;
-    const ctx = this.ctx;
-    const cell = this.cell;
-    if (look.key !== this.lookKey) { this.lookKey = look.key; this.lookBorn = now; }
-    const age = (now - this.lookBorn) / 1000;
-    const pop = age < 0.35 ? 1 + 0.2 * Math.sin(age / 0.35 * Math.PI) : 1;
-
-    const font = '900 12px ui-rounded, "Nunito", system-ui, sans-serif';
-    const chips = look.kinds.slice(0, 3).map(k => ({ text: k.label, color: k.color }));
-    if (look.marks.length) chips.push({ text: look.marks.join(' '), color: '#f5c26b' });
-    ctx.font = font;
-    const pad = 6, gap = 3, chipH = 16;
-    for (const c of chips) c.w = ctx.measureText(c.text).width + pad * 2;
-    const inner = chips.reduce((w, c) => w + c.w, 0) + gap * (chips.length - 1);
-    const bw = inner + 6, bh = chipH + 6;
-
-    // below the head when heading up, above it otherwise - and below if there is no room
-    const dir = state.worm.dir;
-    let below = dir.y < 0;
-    if (!below && head.y - cell * 0.75 - bh < 0) below = true;
-    if (below && head.y + cell * 0.75 + bh > H) below = false;
-    const x = Math.max(2 + bw / 2, Math.min(W - 2 - bw / 2, head.x));
-    const y = below ? head.y + cell * 0.75 + bh / 2 : head.y - cell * 0.75 - bh / 2;
-
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(pop, pop);
-    ctx.globalAlpha = 0.95;
-    ctx.fillStyle = '#fff';
-    ctx.strokeStyle = 'rgba(63, 143, 95, 0.8)';
-    ctx.lineWidth = 1.5;
-    this.roundRect(-bw / 2, -bh / 2, bw, bh, bh / 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    let cx = -inner / 2;
-    for (const c of chips) {
-      ctx.fillStyle = c.color;
-      this.roundRect(cx, -chipH / 2, c.w, chipH, chipH / 2);
-      ctx.fill();
-      ctx.fillStyle = '#20242e';
-      ctx.fillText(c.text, cx + pad, 1);
-      cx += c.w + gap;
-    }
-    ctx.restore();
   }
 
   drawPopups(now) {

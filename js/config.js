@@ -79,14 +79,5 @@ BW.CONFIG = {
   // Off, the story is the child's own: its first person or animal becomes the story.
   storyIdeas: false,
 
-  // How the game shows what to look for next - children watch the board, not the strip above
-  // it. The Helper button in the game switches between them, and remembers. Neither covers
-  // the board.
-  //   'bubble' - the strip, and a small [Noun] tag riding along with the worm's head
-  //   'banner' - in place of the strip, a big "Find a [Noun]" banner on the top edge of the
-  //              board, with the sentence so far under it (js/main.js)
-  //   'bar'    - just the strip above the board
-  helper: 'bubble',
-
   sound: true
 };

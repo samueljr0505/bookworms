@@ -147,18 +147,6 @@ what each test proves.
   the next word goes in has a green border and names the kinds of word that fit there ("Adjective
   or Noun"); boxes still to come show the kinds of word they are built from, and optional ones are
   dashed. If your words turn into a different sentence shape the topic knows, it switches to that one.
-- **What to look for, where children are looking.** The **Helper** button switches between:
-  - **Bubble** (the default): a small tag by the worm's head - just *[Noun]*, in the colour of
-    the Noun tiles ("find a green tile"), or *[. !]* once the sentence could end. It is about the
-    size of one word tile, hangs on the side away from where the worm is heading, and pops each
-    time it changes.
-  - **Banner**: in place of the strip, a big *Find a [Noun]* on the top edge of the board, with
-    the sentence so far under it (*The hungry ___*) - or, when a word was refused, why. It pulses
-    each time it changes.
-  - **Bar**: just the strip.
-
-  Nothing is drawn over the board but the little tag. The game remembers the choice, and
-  `helper` in `js/config.js` sets where a new player starts.
 - **The worm only eats a word that fits the next spot** - the right kind of word, with the right
   capital letter, not used already, and (in Real mode) making sense with the words before it.
   Drive into any other word and it is **not eaten**: the tile shakes, a pop-up over the worm says

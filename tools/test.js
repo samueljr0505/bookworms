@@ -1655,22 +1655,6 @@ async function checkStories(index) {
 
   check(new NS.Game(animals, null, {}, {}).cue === null, 'Freeplay has no story steps');
 
-  // the bubble over the worm's head says what to look for, in the tiles' colours
-  const looker = new NS.Game(animals, null, {}, {});
-  let look = looker.lookFor();
-  check(look.kinds.map(k => k.label).join() === 'Determiner' && look.sofar === '' && !look.marks.length,
-        'a new sentence looks for a Determiner: ' + JSON.stringify(look));
-  looker.eat({ word: 'The', pos: 'determiner', kind: 'word' });
-  look = looker.lookFor();
-  check(look.kinds.map(k => k.label).sort().join() === 'Adjective,Noun' && look.sofar === 'The',
-        'after "The", an Adjective or a Noun: ' + JSON.stringify(look));
-  check(look === looker.lookFor(), 'what to look for is worked out once per word, not every frame');
-  for (const w of ['dog', 'ran']) looker.eat({ word: w, pos: NS.Grammar.posOfWord(animals, w), kind: 'word' });
-  look = looker.lookFor();
-  check(look.marks.join(' ') === '. !' && look.sofar === 'The dog ran', 'once it could end, the end marks too: ' + JSON.stringify(look));
-  for (const w of ['to', 'the']) looker.eat({ word: w, pos: NS.Grammar.posOfWord(animals, w), kind: 'word' });
-  check(looker.lookFor().sofar === '... ran to the', 'only the last few words are shown: ' + looker.lookFor().sofar);
-
   // a sentence the judge turns down does not count: no points, not in the story, and its
   // words go back on the board to be built again
   const said = [];

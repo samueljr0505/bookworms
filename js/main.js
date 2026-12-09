@@ -156,7 +156,6 @@ window.BW = window.BW || {};
     no.textContent = game.refusal ? game.refusal.reason : '';
 
     renderStory(game);
-    renderFindBanner(game);
 
     $('btn-pause').innerHTML = (game.mode === 'paused' ? 'Resume' : 'Pause') + ' <kbd>P</kbd>';
     $('btn-speed').textContent = 'Speed: ' + BW.CONFIG.speeds[game.speed].label;
@@ -185,42 +184,6 @@ window.BW = window.BW || {};
     cue.style.animation = 'none';
     void cue.offsetWidth;
     cue.style.animation = '';
-  }
-
-  /* The Helper button's Banner, on the top edge of the board in place of the strip: "Find a
-     [Noun] or [Adjective]", each kind a chip in its tile colour, and under it the sentence
-     so far with a gap - or, when a word was just refused, why. It pulses each time it changes,
-     and is only drawn again then. */
-  function renderFindBanner(game) {
-    const box = $('find-banner');
-    box.hidden = game.helper !== 'banner';
-    if (box.hidden) return;
-    const look = game.lookFor();
-    const no = game.refusal;
-    const key = look.key + '|' + (no ? no.word + no.reason : '');
-    if (box.dataset.key === key) return;
-    box.dataset.key = key;
-
-    const line = $('find-line');
-    line.textContent = '';
-    const kinds = look.kinds.slice(0, 3);
-    line.append(kinds.length ? 'Find ' + article(kinds[0].label) : 'Finish with');
-    const chips = kinds.map(k => [k.label, k.color]);
-    if (look.marks.length) chips.push([look.marks.join(' '), posColor(game.pack, 'punctuation')]);
-    chips.forEach(([text, color], i) => {
-      if (i) line.append(Object.assign(document.createElement('span'), { className: 'or', textContent: 'or' }));
-      const chipEl = document.createElement('b');
-      chipEl.className = 'find-chip';
-      chipEl.style.background = color;
-      chipEl.textContent = text;
-      line.append(chipEl);
-    });
-    const sub = $('find-sub');
-    sub.textContent = no ? no.reason : look.sofar ? look.sofar + ' ___' : 'Start a sentence!';
-    box.classList.toggle('refused', !!no);
-    box.classList.remove('pulse');
-    void box.offsetWidth;            // restart the animation
-    box.classList.add('pulse');
   }
 
   /* ---------- the sentence check card ---------- */
@@ -483,25 +446,6 @@ window.BW = window.BW || {};
       game.setSpeed(next);
       BW.saveSpeed(next);
       $('btn-speed').blur();
-    });
-    // how "Find a Noun!" is shown: a small tag on the worm, a big banner in place of the
-    // strip, or just the strip (js/config.js `helper`) - remembered for next time
-    const HELPERS = { bubble: 'Bubble', banner: 'Banner', bar: 'Bar' };
-    const setHelper = mode => {
-      if (mode === 'popup') mode = 'banner';      // the pop-up became the banner
-      game.helper = HELPERS[mode] ? mode : 'bubble';
-      document.body.classList.toggle('helper-banner', game.helper === 'banner');
-      $('btn-helper').textContent = 'Helper: ' + HELPERS[game.helper];
-      game.notify();
-    };
-    let savedHelper = null;
-    try { savedHelper = localStorage.getItem('bookworms.helper'); } catch (e) { /* no storage */ }
-    setHelper(savedHelper || BW.CONFIG.helper);
-    $('btn-helper').addEventListener('click', () => {
-      const modes = Object.keys(HELPERS);
-      setHelper(modes[(modes.indexOf(game.helper) + 1) % modes.length]);
-      try { localStorage.setItem('bookworms.helper', game.helper); } catch (e) { /* not important */ }
-      $('btn-helper').blur();
     });
     $('btn-hints').addEventListener('click', () => {
       game.showHints = !game.showHints;
