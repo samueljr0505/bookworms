@@ -298,6 +298,15 @@ class GeminiTests(unittest.TestCase):
         self.assertTrue(j.handle({"topic": "food", "words": words, "mode": "silly"})[1]["saved"])
         self.assertEqual(len(self.google.requests), 2)
 
+    def test_both_modes_ask_whether_it_is_fine_for_class(self):
+        unkind = {"grammatical": True, "appropriate": False, "feedback": "That is not a kind idea."}
+        j = self.judge_with([gemini_reply(unkind)])
+        code, reply = j.handle({"topic": "food", "words": ["The", "apple", "tastes", "big"], "mode": "silly"})
+        self.assertFalse(reply["verdict"]["appropriate"])
+        for mode in ("real", "silly"):
+            self.assertIn("appropriate", judge.MODES[mode][1]["required"])
+            self.assertIn(judge.APPROPRIATE, judge.MODES[mode][0])
+
     def test_an_unknown_mode_is_turned_away(self):
         j = self.judge_with([])
         code, reply = j.handle({"topic": "food", "words": ["The", "apple", "tastes", "big"], "mode": "spicy"})

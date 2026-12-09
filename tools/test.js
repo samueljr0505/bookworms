@@ -734,6 +734,17 @@ function checkDecide() {
   check(r.verdict === 'correct' && !r.tip && r.headline === 'That is a complete sentence!',
         'in Silly mode the judge\'s word on meaning is neither a tip nor praise');
 
+  // an unkind sentence is wrong in every mode - Silly mode too - with the judge's gentle reason
+  const unkind = { grammatical: true, makes_sense: false, appropriate: false, feedback: 'That is not a kind idea.', by: 'ai' };
+  r = NS.Checker.decide(checkOf(['The', 'dog', 'ran'], '.', animals), unkind);
+  check(r.verdict === 'wrong' && r.judged && itemOf(r, 'sense').ok === false, 'an unkind sentence is wrong in Real mode');
+  r = NS.Checker.decide(checkOf(['The', 'mouse', 'carried', 'the', 'horse'], '.', loadTopic('animals', 'silly')),
+    { grammatical: true, appropriate: false, feedback: 'That is not a kind idea.', by: 'ai' });
+  check(r.verdict === 'wrong' && r.judged && r.headline === 'That is not a kind idea.' && !r.praise,
+        'and in Silly mode, where only grammar is otherwise checked: ' + r.verdict + ' ' + r.headline);
+  r = NS.Checker.decide(checkOf(['The', 'dog', 'ran'], '.', animals), { ...yes, appropriate: true });
+  check(r.verdict === 'correct', 'a kind sentence still passes');
+
   // a teacher's ruling is credited to the teacher
   r = NS.Checker.decide(checkOf(['The', 'apple', 'tastes', 'sweet'], '.', food), { ...yes, by: 'teacher' });
   check(r.verdict === 'correct' && r.by === 'teacher', 'a teacher\'s answer should be credited to the teacher');

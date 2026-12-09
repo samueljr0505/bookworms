@@ -618,13 +618,21 @@ window.BW = window.BW || {};
       sense.ok = false;
       sense.note = feedback || 'The words do not fit together.';
     }
-    if (decides && (!verdict.grammatical || (!verdict.makes_sense && !out.silly))) {
+    // not fine for class (violent, cruel, hurting someone): wrong in every mode, Silly too.
+    // Older answers have no "appropriate", and count as fine.
+    const notForClass = verdict.appropriate === false;
+    if (decides && notForClass) {
+      sense.ok = false;
+      sense.note = feedback || 'That is not a sentence for class. Try a kinder idea!';
+    }
+    if (decides && (!verdict.grammatical || notForClass || (!verdict.makes_sense && !out.silly))) {
       out.judged = true;          // turned down by the judge, not the rules
-    } else if (verdict.grammatical && (verdict.makes_sense || (out.silly && verdict.makes_sense === undefined))) {
+    } else if (!notForClass && verdict.grammatical &&
+               (verdict.makes_sense || (out.silly && verdict.makes_sense === undefined))) {
       // (Silly mode does not ask whether it makes sense, so its verdicts have no makes_sense;
       // an answer that does say "no sense" has feedback about meaning, which is no praise)
       out.praise = feedback;
-    } else if (!verdict.grammatical || !out.silly) {
+    } else if (!verdict.grammatical || notForClass || !out.silly) {
       // (Silly mode does not have to make sense, so the judge saying so is no tip there)
       out.tip = feedback || 'Read it out loud. Could it sound better?';
     }

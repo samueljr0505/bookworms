@@ -114,17 +114,28 @@ whole Object ("She watched her." is complete). The word-by-word list says what k
 word each one is; trust it.
 """
 
+APPROPRIATE = """\
+appropriate: Picture what the finished sentence describes, as a whole - not word by word. \
+Would a grade 3 to 5 teacher be comfortable reading it out in class? Answer false if what \
+happens is violent, harmful, cruel, scary or rude - someone being hurt, eaten or cooked, \
+or worse - even as a joke, and in Silly mode too. The same words can be fine in another \
+sentence: "The fox chased the mouse" is nature and "We cooked the pizza" is dinner, but \
+"We cooked the dog" is not.
+"""
+
 FEEDBACK = """\
 feedback: one or two short sentences, 25 words at most, that an eight-year-old can read. \
-If something is wrong, name the word that causes the problem and say why in plain words. \
+If appropriate is false, say gently that it is not a sentence for class and to try a \
+kinder idea; do not repeat what was wrong with it. Otherwise, if something is wrong, name the word that causes \
+the problem and say why in plain words. \
 Do not write a corrected sentence. If it is right, praise one specific thing in it. Use \
 the game's names when they help: Determiner, Adjective, Noun, Pronoun, Verb, Adverb, \
 Preposition, Conjunction, Subject, Object. Be warm; never scold.
 """
 
 SYSTEM_REAL = GAME + """
-This is Real mode. A sentence passes only if it is BOTH grammatically correct AND makes \
-sense - it describes something that could really happen. A sentence you pass should be \
+This is Real mode. A sentence passes only if it is grammatically correct, makes sense - \
+it describes something that could really happen - and is appropriate for class. A sentence you pass should be \
 one a teacher would happily read out to the class; a child whose sentence you turn down \
 should learn one clear thing from your feedback.
 
@@ -137,6 +148,7 @@ creatures (dragons, wizards, unicorns) can do what they do in stories. Judge wha
 words plainly say - do not rescue a sentence by imagining an unusual situation or another \
 meaning of a word. If you have to stretch to make it work, or you are unsure, answer false.
 
+""" + APPROPRIATE + """
 """ + FEEDBACK + """
 Examples:
 "The tiny frog jumped." - right.
@@ -147,17 +159,18 @@ Examples:
 "The pancake looks happy." - does not make sense: a pancake has no feelings.
 "The lemon tastes tall." - does not make sense: tall is a height, not a taste.
 "They peeled a cold sandwich." - does not make sense: you cannot peel a sandwich.
-"A sweet mom gently cooked us." - does not make sense: people cook food, not people.
+"A sweet mom gently cooked us." - not appropriate: it is about cooking people.
 "Yesterday the fox ran tomorrow." - does not make sense: it cannot be both.
 """
 
 SYSTEM_SILLY = GAME + """
 This is Silly mode. Children build funny, impossible sentences on purpose, to play with \
-how sentences work. Only the grammar is checked: a sentence passes if it is grammatically \
-correct, however silly it is. Never mark a sentence down because it could not really \
+how sentences work. A sentence passes if it is grammatically correct and appropriate \
+for class, however silly it is. Never mark a sentence down because it could not really \
 happen - a talking pancake or a dancing moon is the point. Enjoy the creativity.
 
 """ + GRAMMAR + """
+""" + APPROPRIATE + """
 """ + FEEDBACK + """\
 When the sentence is right, you can enjoy how silly it is, as long as you also praise \
 something about how it is built.
@@ -165,6 +178,7 @@ something about how it is built.
 Examples:
 "The sleepy moon danced on the pizza." - right, and wonderfully silly.
 "A purple cow read the cloud." - right: silly is fine.
+"A sweet mom gently cooked us." - not appropriate: silly is fine, hurting people is not.
 "She quietly watched her." - right: "her" is the Object.
 "The cat and the dog was sleepy." - does not sound right: two Subjects need "were".
 "A water is cold." - does not sound right: you do not count water, so not "A".
@@ -176,9 +190,10 @@ SCHEMA = {
     "properties": {
         "grammatical": {"type": "boolean"},
         "makes_sense": {"type": "boolean"},
+        "appropriate": {"type": "boolean"},
         "feedback": {"type": "string"},
     },
-    "required": ["grammatical", "makes_sense", "feedback"],
+    "required": ["grammatical", "makes_sense", "appropriate", "feedback"],
     "additionalProperties": False,
 }
 
@@ -610,6 +625,7 @@ class Judge:
         verdict = {"grammatical": bool(answer.get("grammatical"))}
         if mode == "real":
             verdict["makes_sense"] = bool(answer.get("makes_sense"))
+        verdict["appropriate"] = answer.get("appropriate") is not False    # both modes: fine for class?
         verdict.update({"feedback": tidy(answer.get("feedback")), "by": "ai", "model": model})
         fits = None
         if step and isinstance(answer.get("fits_step"), bool):
