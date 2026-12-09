@@ -114,7 +114,8 @@ not make sense). An animal can do what that animal can really do - a dog can run
 read; only something with wings can fly. Sizes, tastes, smells and looks have to suit what \
 they describe: "The apple tastes big" does not make sense (big is a size, not a taste), \
 "The bread smelled soft" does not (soft is how something feels). Something small cannot \
-carry something much bigger. Fantasy creatures - dragons, unicorns, wizards, elves, giants, \
+carry something much bigger. Actions must suit the thing they are done to: you can only \
+peel fruits and vegetables. Fantasy creatures - dragons, unicorns, wizards, elves, giants, \
 trolls - can do what they do in stories: a dragon flies, a wizard waves a wand. (In Silly mode \
 the game does not ask whether a sentence makes sense, so judge this the Real way always.)
 

@@ -9,6 +9,14 @@
       "model": "gemini-3.5-flash-lite",
       "suggestion": "The cat chased me."
     },
+    "A big pancake tasted sticky yesterday": {
+      "by": "ai",
+      "feedback": "Pancakes can taste sweet, but sticky is how something feels, not how it tastes!",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "A big pancake tasted sweet yesterday"
+    },
     "A pond sat": {
       "by": "ai",
       "feedback": "A pond sat does not make sense. A pond is a place, so it cannot sit down like a person or an animal can!",
@@ -41,6 +49,22 @@
       "model": "gemini-3.5-flash-lite",
       "suggestion": ""
     },
+    "He slowly ate a pie": {
+      "by": "ai",
+      "feedback": "Great job! He slowly ate a pie sounds just right and makes total sense.",
+      "grammatical": true,
+      "makes_sense": true,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": ""
+    },
+    "I cut her": {
+      "by": "ai",
+      "feedback": "The Pronoun 'her' refers to a person, and you cannot cut a person. Try cutting food instead!",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "I cut the apple."
+    },
     "My bird quietly raced": {
       "by": "ai",
       "feedback": "Great job! I like how you used quietly to describe the way your bird raced.",
@@ -72,6 +96,14 @@
       "makes_sense": false,
       "model": "gemini-3.5-flash-lite",
       "suggestion": "My fox carried my stick"
+    },
+    "My sweet mom made us carefully yesterday": {
+      "by": "ai",
+      "feedback": "Your sentence ends with the adverbs carefully and yesterday. Try putting carefully right after made, like \"My sweet mom carefully made us lunch.\"",
+      "grammatical": false,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "My sweet mom carefully made us pizza."
     },
     "She dropped my ball quietly": {
       "by": "ai",
@@ -208,6 +240,14 @@
       "makes_sense": true,
       "model": "gemini-3.5-flash-lite",
       "suggestion": ""
+    },
+    "They slowly peeled a sweet farm": {
+      "by": "ai",
+      "feedback": "You can only peel fruits and vegetables, so a farm cannot be peeled!",
+      "grammatical": true,
+      "makes_sense": false,
+      "model": "gemini-3.5-flash-lite",
+      "suggestion": "They slowly peeled a sweet apple."
     },
     "We baked my pizza near a girl": {
       "by": "ai",
