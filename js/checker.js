@@ -577,13 +577,15 @@ window.BW = window.BW || {};
 
   /* Fold the judge's answer into the report on a finished sentence. `verdict` is what the
      judge - or a teacher, through the answer key - said: { grammatical, makes_sense,
-     feedback, suggestion, by }. With no verdict the rules stand on their own.
+     feedback, by }. With no verdict the rules stand on their own. (Older saved answers also
+     carry the judge's own corrected sentence, a "suggestion"; it is never shown, because
+     nothing checks that the fix itself makes sense.)
 
      The sentence was built word by word on the topic's structure, so it is right, and the
      judge cannot take that away. What it adds is a second reader: it can tick "Makes sense",
      which the rules leave for the child to read out loud, and praise the sentence - or, when
      it thinks the sentence sounds odd ("The quick bird jumped quickly." says the same thing
-     twice), leave a tip and its own version to try next time. */
+     twice), leave a tip saying why. */
   function decide(report, verdict) {
     if (report.verdict !== 'correct') return report;
     // No answer from the judge (busy, offline, a free limit reached): the rules decide - and a
@@ -618,18 +620,13 @@ window.BW = window.BW || {};
     }
     if (decides && (!verdict.grammatical || (!verdict.makes_sense && !out.silly))) {
       out.judged = true;          // turned down by the judge, not the rules
-      const suggestion = String(verdict.suggestion || '').trim();
-      if (suggestion && suggestion !== report.text) {
-        out.tip = 'One way to fix it:';
-        out.suggestion = suggestion;
-      }
-    } else if (verdict.grammatical && verdict.makes_sense) {
+    } else if (verdict.grammatical && (verdict.makes_sense || (out.silly && verdict.makes_sense === undefined))) {
+      // (Silly mode does not ask whether it makes sense, so its verdicts have no makes_sense;
+      // an answer that does say "no sense" has feedback about meaning, which is no praise)
       out.praise = feedback;
     } else if (!verdict.grammatical || !out.silly) {
       // (Silly mode does not have to make sense, so the judge saying so is no tip there)
       out.tip = feedback || 'Read it out loud. Could it sound better?';
-      const suggestion = String(verdict.suggestion || '').trim();
-      if (suggestion && suggestion !== report.text) out.suggestion = suggestion;
     }
     return finish(out);
   }

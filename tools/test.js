@@ -714,12 +714,12 @@ function checkDecide() {
   r = NS.Checker.decide(checkOf(['The', 'quick', 'bird', 'jumped', 'quickly'], '.', animals), quick);
   check(r.verdict === 'wrong' && r.judged, 'the judge saying it makes no sense makes it wrong, got ' + r.verdict);
   check(itemOf(r, 'sense').ok === false && r.headline === quick.feedback, 'its reason is the headline: ' + r.headline);
-  check(r.suggestion === quick.suggestion, 'and its fix is offered');
+  check(r.suggestion === '' && !r.tip, 'and its own fix is not shown - only why it is wrong');
   r = NS.Checker.decide(checkOf(['A', 'pie', 'was', 'soft'], '.', food),
     { grammatical: false, makes_sense: true, feedback: 'Pretend that sounds odd.', suggestion: 'A pie was soft.', by: 'ai' });
   check(r.verdict === 'wrong' && itemOf(r, 'order').ok === false && r.headline === 'Pretend that sounds odd.',
         'the judge saying it does not sound right makes it wrong too');
-  check(r.suggestion === '', 'a suggestion that is the sentence itself is not shown');
+  check(r.suggestion === '', 'no fix is shown when it does not sound right either');
 
   // judgeDecides: false - the judge only advises, and the structure's sentence counts
   NS.CONFIG.judgeDecides = false;
@@ -864,6 +864,20 @@ async function checkJudgeClient() {
   v = await NS.Judge.ask(animals, sentenceOf(['The', 'duck', 'ran'], animals), 1000, 'develop');
   check(v && !v.step, 'no word on the step is no step answer - the game\'s rules decide it');
   serverStep = null;
+
+  // Silly mode asks its own question: it says so, and does not take Real mode's answers
+  serverAnswer = { grammatical: true, feedback: 'Silly and well built!', by: 'ai' };
+  const silly = loadTopic('animals', 'silly');
+  m = calls.length;
+  v = await NS.Judge.ask(silly, sentenceOf(['The', 'cat', 'hid'], silly), 1000);
+  check(v && v.feedback === 'Silly and well built!' && calls.length === m + 1 &&
+        calls[m] === 'api/judge {"topic":"animals","words":["The","cat","hid"],"mode":"silly"}',
+        'a Silly board asks the server in Silly mode, not with Real mode\'s saved answer: ' + calls[m]);
+  v = await NS.Judge.ask(animals, sentenceOf(['The', 'dog', 'ran'], animals), 1000);
+  check(v && v.feedback === 'ok', 'and Real mode keeps its own answer for the same words');
+  const r = NS.Checker.decide(checkOf(['The', 'cat', 'hid'], '.', silly), { grammatical: true, feedback: 'Silly and well built!', by: 'ai' });
+  check(r.verdict === 'correct' && r.praise === 'Silly and well built!',
+        'a Silly mode answer, which has no makes_sense, is praise: ' + r.verdict + ' ' + r.praise);
 
   // no judge: no questions at all
   judgeOn = false;

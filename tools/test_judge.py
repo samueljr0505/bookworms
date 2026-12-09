@@ -252,7 +252,7 @@ class GeminiTests(unittest.TestCase):
         code, reply = j.handle({"topic": "food", "words": ["The", "apple", "tastes", "big"]})
         self.assertEqual(code, 200)
         self.assertFalse(reply["verdict"]["makes_sense"])
-        self.assertEqual(reply["verdict"]["suggestion"], "The apple tastes sweet.")
+        self.assertNotIn("suggestion", reply["verdict"])     # only feedback is kept
         self.assertEqual(reply["verdict"]["model"], "gemini-test")
         # asked again: the saved answer, and Google is not asked twice
         code, reply = j.handle({"topic": "food", "words": ["The", "apple", "tastes", "big"]})
@@ -268,12 +268,40 @@ class GeminiTests(unittest.TestCase):
         self.assertNotIn("test-key-123", request.full_url)              # the key never goes in the address
         self.assertEqual(request.get_header("X-goog-api-key"), "test-key-123")
         self.assertEqual(body["model"], "gemini-test")
-        self.assertEqual(body["system_instruction"], judge.SYSTEM)
+        self.assertEqual(body["system_instruction"], judge.SYSTEM_REAL)      # no mode means Real mode
         self.assertIn("Sentence: The apple tastes big", body["input"])
         self.assertEqual(body["response_format"]["mime_type"], "application/json")
         self.assertEqual(body["response_format"]["schema"]["required"], judge.SCHEMA["required"])
         self.assertNotIn("additionalProperties", json.dumps(body["response_format"]["schema"]))
         self.assertEqual(body["generation_config"]["thinking_level"], judge.GEMINI_THINKING)
+
+    def test_silly_mode_asks_its_own_question_and_keeps_its_own_answers(self):
+        silly = {"grammatical": True, "feedback": "What a silly, well-built sentence!"}
+        j = self.judge_with([gemini_reply(silly), gemini_reply(self.GOOD)])
+        words = ["The", "apple", "tastes", "big"]
+        code, reply = j.handle({"topic": "food", "words": words, "mode": "silly"})
+        self.assertEqual(code, 200)
+        body = json.loads(self.google.requests[0].data)
+        self.assertEqual(body["system_instruction"], judge.SYSTEM_SILLY)
+        self.assertNotIn("makes_sense", body["response_format"]["schema"]["required"])
+        self.assertNotIn("makes_sense", reply["verdict"])
+        # Real mode does not reuse Silly mode's answer: it asks its own question
+        code, reply = j.handle({"topic": "food", "words": words})
+        self.assertFalse(reply["saved"])
+        self.assertFalse(reply["verdict"]["makes_sense"])
+        self.assertEqual(json.loads(self.google.requests[1].data)["system_instruction"], judge.SYSTEM_REAL)
+        # both are saved, apart, and each mode gets its own back without asking again
+        with open(self.store) as f:
+            doc = json.load(f)
+        self.assertEqual(doc["silly"]["The apple tastes big"]["feedback"], silly["feedback"])
+        self.assertFalse(doc["verdicts"]["The apple tastes big"]["makes_sense"])
+        self.assertTrue(j.handle({"topic": "food", "words": words, "mode": "silly"})[1]["saved"])
+        self.assertEqual(len(self.google.requests), 2)
+
+    def test_an_unknown_mode_is_turned_away(self):
+        j = self.judge_with([])
+        code, reply = j.handle({"topic": "food", "words": ["The", "apple", "tastes", "big"], "mode": "spicy"})
+        self.assertEqual(code, 400)
 
     def test_the_answer_can_come_as_output_text(self):
         j = self.judge_with([{"status": "completed", "output_text": json.dumps(self.GOOD)}])

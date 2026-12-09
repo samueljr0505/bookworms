@@ -76,8 +76,10 @@ PROVIDER = (os.environ.get("BOOKWORMS_JUDGE_PROVIDER")
 # waiting on the answer. Both can be changed without touching the code.
 DEFAULT_MODEL = {"claude": "claude-opus-5-5", "gemini": "gemini-3.5-flash-lite"}
 # How much Gemini thinks before it answers. Its fastest model thinks as little as it can by
-# default, and then trips over things like "She watched her." - "low" is still quick.
-GEMINI_THINKING = os.environ.get("BOOKWORMS_GEMINI_THINKING", "low")
+# default, and then trips over things like "She watched her." "medium" also catches
+# sentences that sound right but could not really happen ("A mom cooked us"), and it costs
+# no extra requests - only a few seconds more per answer.
+GEMINI_THINKING = os.environ.get("BOOKWORMS_GEMINI_THINKING", "medium")
 MODEL = os.environ.get("BOOKWORMS_JUDGE_MODEL") or DEFAULT_MODEL.get(PROVIDER, "claude-opus-5-5")
 EFFORT = os.environ.get("BOOKWORMS_JUDGE_EFFORT", "low")
 # New questions per minute, across everyone playing. Saved answers do not count.
@@ -94,83 +96,79 @@ try:
 except ImportError:          # the game works without the judge; it just uses its rules
     anthropic = None
 
-SYSTEM = """\
-You are the sentence judge in Bookworms, a word game for children in grades 3 to 5. A \
-child steers a worm around a board, eating word tiles to build a sentence. When they \
-finish, the game checks the sentence with simple rules - a capital letter, a Noun, a \
-Verb, an order it recognises - and then asks you the two questions rules cannot answer \
-well.
+# The judge's instructions. The two modes share the game and the grammar, and differ in
+# what they ask: Real mode wants a sentence that is right AND could really happen; Silly
+# mode wants only the grammar right, and nonsense is the fun of it.
+GAME = """\
+You judge sentences in Bookworms, a word game for children in grades 3 to 5 that teaches \
+how English sentences are built. A child steers a worm that eats word tiles, one at a time, \
+from a small set of words, to build a sentence. The game's own rules have already checked \
+the basic order of the words; you give the answer rules cannot.
+"""
 
-grammatical: Does it sound right? Is it a complete sentence of standard written \
-English, with a subject and a verb, the words in an order that works, nothing missing, \
-nothing extra, and every word in a form that fits? "A rice is soft" does not sound \
-right: rice is not something you count, so it takes "The" or "My", not "A".
+GRAMMAR = """\
+grammatical: Is it a complete, natural English sentence - nothing missing, nothing extra, \
+every word in a form that fits? Ignore capital letters, "a" versus "an" and the end mark; \
+the game handles those. Short and plain is fine. "him", "her", "us" and "them" can be the \
+whole Object ("She watched her." is complete). The word-by-word list says what kind of \
+word each one is; trust it.
+"""
 
-makes_sense: Could it really happen, in the real world? This is the game's Real mode: a \
-sentence makes sense when it describes something that could actually be true. Only people \
-and animals can feel, think, want, smile, laugh or do things on purpose; a thing or a place \
-cannot ("The pancake looks happy", "The pencil ran to the gym", "The castle was angry" do \
-not make sense). An animal can do what that animal can really do - a dog can run but cannot \
-read; only something with wings can fly. Sizes, tastes, smells and looks have to suit what \
-they describe: "The apple tastes big" does not make sense (big is a size, not a taste), \
-"The bread smelled soft" does not (soft is how something feels). Something small cannot \
-carry something much bigger. Actions must suit the thing they are done to: you can only \
-peel fruits and vegetables. Fantasy creatures - dragons, unicorns, wizards, elves, giants, \
-trolls - can do what they do in stories: a dragon flies, a wizard waves a wand. (In Silly mode \
-the game does not ask whether a sentence makes sense, so judge this the Real way always.)
+FEEDBACK = """\
+feedback: one or two short sentences, 25 words at most, that an eight-year-old can read. \
+If something is wrong, name the word that causes the problem and say why in plain words. \
+Do not write a corrected sentence. If it is right, praise one specific thing in it. Use \
+the game's names when they help: Determiner, Adjective, Noun, Pronoun, Verb, Adverb, \
+Preposition, Conjunction, Subject, Object. Be warm; never scold.
+"""
 
-Pronouns: "him", "her", "me", "them" and "us" can be the whole Object on their own, and so \
-can be the end of a sentence or come before an Adverb: "She watched her." and "The dog \
-followed them happily." are complete. Do not read "her" as if a Noun had to come after it \
-("her cat") - that is only when a Noun really does come next. The word-by-word list says \
-which kind of word each one is; trust it.
+SYSTEM_REAL = GAME + """
+This is Real mode. A sentence passes only if it is BOTH grammatically correct AND makes \
+sense - it describes something that could really happen. A sentence you pass should be \
+one a teacher would happily read out to the class; a child whose sentence you turn down \
+should learn one clear thing from your feedback.
 
-Judge only the words. The game takes care of capital letters, of choosing "a" or "an", \
-and of the end mark, so ignore those three things.
+""" + GRAMMAR + """
+makes_sense: Picture exactly what the words say. Could that really happen in everyday \
+life, and would a teacher be glad to see a child write it? Every part has to fit: who \
+does it, the action, what it is done to, and every describing word, how-word and \
+where-phrase. People and animals can feel and act on purpose; things cannot. Fantasy \
+creatures (dragons, wizards, unicorns) can do what they do in stories. Judge what the \
+words plainly say - do not rescue a sentence by imagining an unusual situation or another \
+meaning of a word. If you have to stretch to make it work, or you are unsure, answer false.
 
-Judge the way a fair, careful teacher would. Do not mark a sentence wrong for being \
-short or simple, or for not being how you would put it. A sentence can be right even \
-though it is not one of the game's recipe shapes ("The big brown dog ran."), and a \
-sentence can follow a recipe and still be wrong.
+""" + FEEDBACK + """
+Examples:
+"The tiny frog jumped." - right.
+"She quietly watched her." - right: "her" is the Object.
+"The dragon flew over the village." - right: dragons fly in stories.
+"The cat and the dog was sleepy." - does not sound right: two Subjects need "were".
+"A water is cold." - does not sound right: you do not count water, so not "A".
+"The pancake looks happy." - does not make sense: a pancake has no feelings.
+"The lemon tastes tall." - does not make sense: tall is a height, not a taste.
+"They peeled a cold sandwich." - does not make sense: you cannot peel a sandwich.
+"A sweet mom gently cooked us." - does not make sense: people cook food, not people.
+"Yesterday the fox ran tomorrow." - does not make sense: it cannot be both.
+"""
 
-Then write to the child:
-- feedback: one or two short sentences, 25 words at most, that an eight-year-old can \
-read. If something is wrong, name the word that is the problem and say why, using the \
-game's names for kinds of word: Determiner, Adjective, Noun, Pronoun, Verb, Adverb, \
-Preposition, Conjunction - and its names for the parts of a sentence: Subject, Verb, Object, \
-Modifier, Complement. If it is right, praise one specific thing in it. Be warm; never \
-scold.
-- suggestion: if the sentence is wrong, a corrected sentence that keeps the child's \
-idea and uses only the topic's word tiles, so the child could build it next. If it is \
-right, an empty string.
+SYSTEM_SILLY = GAME + """
+This is Silly mode. Children build funny, impossible sentences on purpose, to play with \
+how sentences work. Only the grammar is checked: a sentence passes if it is grammatically \
+correct, however silly it is. Never mark a sentence down because it could not really \
+happen - a talking pancake or a dancing moon is the point. Enjoy the creativity.
 
-Some sentences built from other word lists, and how to judge them:
-"The tiny frog jumped." - sounds right and makes sense.
-"A shiny red ball bounced." - sounds right (two Adjectives are fine) and makes sense.
-"The bus slowly stopped." - sounds right (an Adverb can come before its Verb) and makes sense.
-"The sleepy moon smiled." - sounds right, but does not make sense: the moon cannot be sleepy or smile.
-"The pancake looks happy." - sounds right, but does not make sense: a pancake has no feelings. Try "The pancake looks warm."
-"The dragon flew over the village." - sounds right and makes sense: dragons fly in stories.
-"The frog green jumped." - does not sound right: the Adjective "green" goes before the Noun.
+""" + GRAMMAR + """
+""" + FEEDBACK + """\
+When the sentence is right, you can enjoy how silly it is, as long as you also praise \
+something about how it is built.
+
+Examples:
+"The sleepy moon danced on the pizza." - right, and wonderfully silly.
+"A purple cow read the cloud." - right: silly is fine.
+"She quietly watched her." - right: "her" is the Object.
+"The cat and the dog was sleepy." - does not sound right: two Subjects need "were".
+"A water is cold." - does not sound right: you do not count water, so not "A".
 "My kite flew sang." - does not sound right: two Verbs in a row.
-"A water is cold." - does not sound right: water is not something you count, so it needs "The" or "My".
-"The lemon tastes tall." - sounds right but does not make sense: tall is a height, not a taste.
-"She quietly watched her." - sounds right ("her" is the Object, like "him") and makes sense.
-"They found him under the bridge." - sounds right and makes sense.
-"The cat and the dog were sleepy." - sounds right (two Subjects joined by "and" take "were") and makes sense.
-"The cat and the dog was sleepy." - does not sound right: two Subjects need "were", not "was".
-"The puppy ran and jumped into the pond." - sounds right (the Conjunction "and" joins two Verbs) and makes sense.
-"She found the bone and the ball." - sounds right and makes sense.
-"The duck swam across the pond to the nest." - sounds right (two where-phrases are fine) and makes sense.
-"The kitten seemed sleepy." - sounds right and makes sense.
-"The rock felt happy." - sounds right, but does not make sense: a rock has no feelings.
-"Yesterday the fox hid in the den." - sounds right (an Adverb like "Yesterday" or "Then" can start a sentence) and makes sense.
-"The bear slept again." - sounds right (an Adverb like "again" or "today" can end it) and makes sense.
-"The fox ran quickly into the den." - sounds right (the Adverb can come right after the Verb) and makes sense.
-"The girl played with the kite." - sounds right and makes sense.
-"The bear slept but the fox ran." - sounds right (the Conjunction "but" joins two things that happened) and makes sense.
-"The kite was very big and red." - sounds right ("very" is an Adverb that goes before an Adjective) and makes sense.
-"Yesterday the fox ran tomorrow." - does not make sense: it cannot be yesterday and tomorrow at once.
 """
 
 SCHEMA = {
@@ -179,11 +177,21 @@ SCHEMA = {
         "grammatical": {"type": "boolean"},
         "makes_sense": {"type": "boolean"},
         "feedback": {"type": "string"},
-        "suggestion": {"type": "string"},
     },
-    "required": ["grammatical", "makes_sense", "feedback", "suggestion"],
+    "required": ["grammatical", "makes_sense", "feedback"],
     "additionalProperties": False,
 }
+
+# Silly mode is not asked whether the sentence makes sense
+SILLY_SCHEMA = {
+    "type": "object",
+    "properties": {k: v for k, v in SCHEMA["properties"].items() if k != "makes_sense"},
+    "required": [k for k in SCHEMA["required"] if k != "makes_sense"],
+    "additionalProperties": False,
+}
+
+# Each mode's instructions and the answer it asks for
+MODES = {"real": (SYSTEM_REAL, SCHEMA), "silly": (SYSTEM_SILLY, SILLY_SCHEMA)}
 
 ABOUT = (
     "Answers from the sentence judge (tools/judge.py), filed under the sentence they are "
@@ -205,16 +213,21 @@ to the step: a good sentence that does a different step does not fit this one.
 step_feedback: one short sentence, 20 words at most, for an eight-year-old. If it fits, \
 say how it does the step. If not, say what this step needs and give an idea using the \
 topic's word tiles. Be warm; never scold.
-(grammatical, makes_sense, feedback and suggestion are about the sentence, as always.)"""
+(Your other answers are about the sentence, as always.)"""
 
-STEP_SCHEMA = {
-    "type": "object",
-    "properties": {**SCHEMA["properties"],
-                   "fits_step": {"type": "boolean"},
-                   "step_feedback": {"type": "string"}},
-    "required": SCHEMA["required"] + ["fits_step", "step_feedback"],
-    "additionalProperties": False,
-}
+def with_step(schema):
+    """A mode's answer, plus whether the sentence does its story step."""
+    return {
+        "type": "object",
+        "properties": {**schema["properties"],
+                       "fits_step": {"type": "boolean"},
+                       "step_feedback": {"type": "string"}},
+        "required": schema["required"] + ["fits_step", "step_feedback"],
+        "additionalProperties": False,
+    }
+
+
+STEP_SCHEMA = with_step(SCHEMA)
 
 
 class JudgeError(Exception):
@@ -388,6 +401,7 @@ class Store:
         self.mtime = None
         self.verdicts = {}
         self.steps = {}                   # step id -> sentence -> { fits, feedback, by }
+        self.silly = {}                   # Silly mode's answers: sentence -> verdict
         self.broken = None
         self._load()
 
@@ -395,7 +409,7 @@ class Store:
         try:
             mtime = os.path.getmtime(self.path)
         except OSError:
-            self.verdicts, self.steps, self.mtime, self.broken = {}, {}, None, None
+            self.verdicts, self.steps, self.silly, self.mtime, self.broken = {}, {}, {}, None, None
             return
         if mtime == self.mtime:
             return
@@ -405,6 +419,7 @@ class Store:
                 doc = json.load(f)
             self.verdicts = dict(doc.get("verdicts") or {})
             self.steps = {k: dict(v) for k, v in (doc.get("steps") or {}).items() if isinstance(v, dict)}
+            self.silly = dict(doc.get("silly") or {})
             self.broken = None
         except (OSError, ValueError, AttributeError) as err:
             if not self.broken:
@@ -412,18 +427,24 @@ class Store:
                     % (os.path.relpath(self.path, ROOT), err))
             self.broken = str(err)
 
-    def get(self, key, step=None):
-        """The answer for a sentence - or, given a story step, whether it does that step."""
+    def shelf(self, step, mode):
+        if step:
+            return self.steps.setdefault(step, {})
+        return self.silly if mode == "silly" else self.verdicts
+
+    def get(self, key, step=None, mode="real"):
+        """The answer for a sentence in a mode - or, given a story step, whether it does
+        that step."""
         with self.lock:
             self._load()
-            return (self.steps.get(step) or {}).get(key) if step else self.verdicts.get(key)
+            return ((self.steps.get(step) or {}) if step else self.shelf(None, mode)).get(key)
 
-    def put(self, key, verdict, step=None):
+    def put(self, key, verdict, step=None, mode="real"):
         with self.lock:
             self._load()
             if self.broken:
                 return False
-            shelf = self.steps.setdefault(step, {}) if step else self.verdicts
+            shelf = self.shelf(step, mode)
             old = shelf.get(key)
             if old and old.get("by") == "teacher":      # a teacher's ruling stands
                 return False
@@ -431,6 +452,8 @@ class Store:
             doc = {"about": ABOUT, "verdicts": self.verdicts}
             if self.steps:
                 doc["steps"] = self.steps
+            if self.silly:
+                doc["silly"] = self.silly
             # write a copy, then swap it in, so a crash mid-write never leaves half a file
             fd, tmp = tempfile.mkstemp(dir=os.path.dirname(self.path), suffix=".tmp")
             with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -500,13 +523,15 @@ class Judge:
     def handle(self, body):
         """Answer POST /api/judge. Returns (HTTP status, JSON-ready reply). In Story mode the
         body names the story step too, and the reply's "step" says whether the sentence does
-        it ({ fits, feedback, by }) - or is null when the judge could not say."""
+        it ({ fits, feedback, by }) - or is null when the judge could not say. The body's
+        "mode" ("real", the default, or "silly") picks the question, and each mode keeps
+        its own answers."""
         try:
-            topic, words, step = self.validate(body)
+            topic, words, step, mode = self.validate(body)
         except ValueError as err:
             return 400, {"error": str(err)}
         key = render(words)
-        saved = self.store.get(key)
+        saved = self.store.get(key, mode=mode)
         saved_step = self.store.get(key, step) if step else None
         if saved and (not step or saved_step):
             return 200, {"key": key, "verdict": saved, "step": saved_step, "saved": True}
@@ -518,14 +543,14 @@ class Judge:
         if not self.allow():
             return partial or (429, {"error": "the judge is busy - try again in a minute"})
         try:
-            verdict, fits = self.ask(topic, words, key, step)
+            verdict, fits = self.ask(topic, words, key, step, mode)
         except JudgeError as err:
             log('could not judge "%s": %s' % (key, err))
             return partial or (502, {"error": str(err)})
         if saved:
             verdict = saved               # the same sentence always gets the same answer
         else:
-            self.store.put(key, verdict)
+            self.store.put(key, verdict, mode=mode)
         if fits is not None:
             self.store.put(key, fits, step)
         return 200, {"key": key, "verdict": verdict, "step": fits, "saved": False}
@@ -545,7 +570,10 @@ class Judge:
         step = body.get("step")
         if step is not None and step not in self.steps:
             raise ValueError("unknown story step")
-        return topic, words, step
+        mode = body.get("mode") or "real"
+        if mode not in MODES:
+            raise ValueError("mode must be real or silly")
+        return topic, words, step, mode
 
     def allow(self):
         now = time.monotonic()
@@ -556,55 +584,52 @@ class Judge:
             self.recent.append(now)
             return True
 
-    def ask(self, topic, words, key, step=None):
+    def ask(self, topic, words, key, step=None, mode="real"):
         """Ask about one sentence. Returns (the verdict, and - given a story step - whether
-        it does that step: { fits, feedback, by, model }, else None)."""
+        it does that step: { fits, feedback, by, model }, else None). A Silly mode verdict
+        has no makes_sense: that mode does not ask."""
         tagged = ", ".join("%s (%s)" % (w, topic["tiles"][w]) for w in words)
         bank = "\n".join("- %s: %s" % (label, ", ".join(ws)) for label, ws in topic["bank"].items())
         prompt = ("Topic: %s\nSentence: %s\nWord by word: %s\nWord tiles in this topic:\n%s"
                   % (topic["name"], key, tagged, bank))
-        schema = SCHEMA
+        system, schema = MODES[mode]
         if step:
             info = self.steps[step]
             prompt += STEP_PROMPT % (info["label"], info["ask"], info["rule"])
-            schema = STEP_SCHEMA
+            schema = with_step(schema)
         if isinstance(self.client, Gemini):
-            text, model = self.ask_gemini(prompt, schema)
+            text, model = self.ask_gemini(system, prompt, schema)
         else:
-            text, model = self.ask_claude(prompt, schema)
+            text, model = self.ask_claude(system, prompt, schema)
         try:
             answer = json.loads(text)
         except (TypeError, ValueError):
             raise JudgeError("the answer was not the JSON that was asked for")
         if not isinstance(answer, dict):
             raise JudgeError("the answer was not the JSON that was asked for")
-        verdict = {
-            "grammatical": bool(answer.get("grammatical")),
-            "makes_sense": bool(answer.get("makes_sense")),
-            "feedback": tidy(answer.get("feedback")),
-            "suggestion": tidy(answer.get("suggestion")),
-            "by": "ai",
-            "model": model,
-        }
+        verdict = {"grammatical": bool(answer.get("grammatical"))}
+        if mode == "real":
+            verdict["makes_sense"] = bool(answer.get("makes_sense"))
+        verdict.update({"feedback": tidy(answer.get("feedback")), "by": "ai", "model": model})
         fits = None
         if step and isinstance(answer.get("fits_step"), bool):
             fits = {"fits": answer["fits_step"], "feedback": tidy(answer.get("step_feedback")),
                     "by": "ai", "model": model}
         return verdict, fits
 
-    def ask_gemini(self, prompt, schema=SCHEMA):
+    def ask_gemini(self, system, prompt, schema=SCHEMA):
         try:
-            return self.client.ask(SYSTEM, prompt, gemini_schema(schema))
+            return self.client.ask(system, prompt, gemini_schema(schema))
         except GeminiError as err:
             if err.kind in ("key", "model"):
                 self.off(str(err))
             raise JudgeError(str(err))
 
-    def ask_claude(self, prompt, schema=SCHEMA):
+    def ask_claude(self, system, prompt, schema=SCHEMA):
         response = self.call({
             "model": MODEL,
             "max_tokens": 4096,          # room for the model's thinking as well as the answer
-            "system": [{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
+            "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             "output_config": {"effort": EFFORT,
                               "format": {"type": "json_schema", "schema": schema}},
             "messages": [{"role": "user", "content": prompt}],
