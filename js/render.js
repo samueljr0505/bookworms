@@ -1,6 +1,9 @@
 /* Everything that draws on the canvas. */
 window.BW = window.BW || {};
 
+/* a phone or a tablet: no keyboard, so the hints talk about swiping and tapping instead */
+BW.touchscreen = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+
 BW.Renderer = class Renderer {
   constructor(canvas, cfg) {
     this.canvas = canvas;
@@ -89,7 +92,7 @@ BW.Renderer = class Renderer {
 
     // in Story mode the step being flashed up is an HTML card over the board (js/main.js)
     if (state.mode === 'countdown' && !state.cue) this.drawCountdown(state, W, H);
-    if (state.mode === 'paused') this.drawBanner('Paused', 'press P to keep going', W, H);
+    if (state.mode === 'paused') this.drawBanner('Paused', BW.touchscreen ? 'tap Resume to keep going' : 'press P to keep going', W, H);
     // the sentence check sits on top of the board (an HTML card, see js/main.js), and so do a
     // class race's "waiting for your teacher" and "time's up" (js/race.js)
     if (['checking', 'checked', 'waiting', 'over'].includes(state.mode) ||
@@ -276,7 +279,8 @@ BW.Renderer = class Renderer {
     ctx.fillStyle = '#6b6152';
     ctx.font = 'bold 16px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Arrow keys or W A S D to steer', W / 2, H / 2 + 76);
+    ctx.fillText(BW.touchscreen ? 'Swipe or tap the arrows to steer' : 'Arrow keys or W A S D to steer',
+                 W / 2, H / 2 + 76);
   }
 
   drawBanner(title, sub, W, H) {

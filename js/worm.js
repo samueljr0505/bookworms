@@ -3,14 +3,10 @@ window.BW = window.BW || {};
 
 BW.Worm = class Worm {
   constructor(cols, rows, startLength) {
-    const x = Math.floor(cols / 2);
-    const y = Math.floor(rows / 2);
-    this.cells = [];
-    for (let i = 0; i < (startLength || 4); i++) this.cells.push({ x: x - i, y });
-    this.dir = { x: 1, y: 0 };
+    this.startLength = startLength || 4;
+    this.lineUp(cols, rows);
     this.pendingDir = null;
     this.grow = 0;
-    this.startLength = startLength || 4;
     this.carried = [];     // the words of the sentence, in the order they were eaten
     this.moving = false;   // stays still during the countdown and after a wall bonk
     this.prev = null;      // where each square was before the last step - only for drawing the glide
@@ -89,15 +85,29 @@ BW.Worm = class Worm {
     return dropped;
   }
 
-  /* Start again from the middle of the board, facing right and standing still.
+  /* Where a new worm starts: in the middle, heading right. On a board taller than it is
+     wide (a phone) that is only a few squares from the wall, so there it starts low down,
+     heading up, with most of the board in front of it. */
+  lineUp(cols, rows) {
+    this.cells = [];
+    if (rows > cols) {
+      const x = Math.floor(cols / 2);
+      const y = rows - 2 - this.startLength;
+      for (let i = 0; i < this.startLength; i++) this.cells.push({ x, y: y + i });
+      this.dir = { x: 0, y: -1 };
+    } else {
+      const x = Math.floor(cols / 2);
+      const y = Math.floor(rows / 2);
+      for (let i = 0; i < this.startLength; i++) this.cells.push({ x: x - i, y });
+      this.dir = { x: 1, y: 0 };
+    }
+  }
+
+  /* Start again where a new worm starts (lineUp), standing still.
      After a crash the worm is pressed against a wall or folded over itself,
      which is a miserable place to be handed back to a player. */
   respawn(cols, rows) {
-    const x = Math.floor(cols / 2);
-    const y = Math.floor(rows / 2);
-    this.cells = [];
-    for (let i = 0; i < this.startLength; i++) this.cells.push({ x: x - i, y });
-    this.dir = { x: 1, y: 0 };
+    this.lineUp(cols, rows);
     this.pendingDir = null;
     this.prev = null;
     this.headFirst = null;

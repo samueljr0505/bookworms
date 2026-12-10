@@ -21,6 +21,28 @@ window.BW = window.BW || {};
     return BW.Grammar.forMode(pack, mode || BW.chooseMode(), { judge: judged });
   }
 
+  /* A phone (or a tablet held upright) is too narrow for the full board (34 squares,
+     884px). Shrinking the board to fit would shrink the words to a size nobody can read,
+     so a narrow screen gets a smaller board instead: squares about the same size, as many
+     across as fit, as many down as leave room for the arrows - and fewer words on it, so
+     it is not crowded. */
+  function fitBoardToScreen() {
+    const cfg = BW.CONFIG;
+    const full = cfg.grid;
+    const width = document.documentElement.clientWidth;
+    const phone = width < 560;                        // css/style.css has the same line
+    const padding = phone ? 16 : 40;                  // the page's, either side
+    const frame = 8;                                  // the board's border
+    if (width >= full.cols * full.cell + padding + frame) return;
+    const cell = phone ? 24 : full.cell;
+    const room = window.innerHeight - 420;            // top bar, sentence, arrows under the board
+    const cols = Math.max(12, Math.floor((width - padding - frame) / cell));
+    const rows = Math.max(12, Math.min(full.rows, Math.floor(room / cell)));
+    cfg.grid = { cols, rows, cell };
+    const share = (cols * rows) / (full.cols * full.rows);
+    cfg.wordsOnBoard = Math.max(6, Math.min(cfg.wordsOnBoard, Math.round(cfg.wordsOnBoard * share * 1.6)));
+  }
+
   /* Players only ever see the family a part of speech belongs to. The fine-grained
      tags (transitive, baseVerb, subordinator...) are for the grammar engine; showing
      a 3rd grader seventeen of them is noise, not teaching. */
@@ -411,6 +433,7 @@ window.BW = window.BW || {};
     // stories are Story mode's: a class race or a word party runs on one clock
     const stories = storyMode ? await loadStories() : null;
 
+    fitBoardToScreen();
     let game = null;
     game = new BW.Game(pack, $('board'), {
       onChange: renderHud,

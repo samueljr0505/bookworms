@@ -36,6 +36,11 @@ BW.Board = class Board {
       if (ok && worm) {
         const h = worm.head();
         if (y === h.y && Math.abs(x - h.x) < 3) ok = false;
+        // and the squares just ahead, whichever way it is heading (up, on a phone's board)
+        for (let k = 1; k <= 3 && ok && worm.dir.x === 0; k++) {
+          const ay = h.y + worm.dir.y * k;
+          if (y === ay && h.x >= x && h.x < x + w) ok = false;
+        }
       }
       if (ok) return { x, y };
     }

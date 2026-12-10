@@ -326,9 +326,63 @@ kbd {
 .report.correct h2 { animation: cheer 0.5s ease-out; }
 @keyframes cheer { 40% { transform: scale(1.18) rotate(-2deg); } }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .topbar { flex-wrap: wrap; }
   .now-playing { order: 3; margin: 0 auto; }
+}
+
+/* ---------- phones: everything fits the width, and the board gets most of the screen
+   (js/main.js gives a phone its own smaller board) ---------- */
+@media (max-width: 560px) {
+  body { padding: 8px 8px 24px; }
+
+  /* the top bar: one short row - the worm (home), the scores, the points to spend */
+  .topbar { gap: 6px; margin-bottom: 8px; flex-wrap: nowrap; }
+  .brand span { display: none; }                  /* the worm alone is the way home */
+  .brand-worm { width: 56px; height: 32px; }
+  .scores { gap: 4px; flex: 1; justify-content: center; }
+  .stat { min-width: 0; flex: 1; max-width: 70px; padding: 2px 4px; border-radius: 10px; }
+  .stat span { font-size: 17px; }
+  .stat label { font-size: 8px; letter-spacing: -0.2px; }
+  .bank { gap: 4px; padding: 4px 6px; border-radius: 12px; border-width: 2px; box-shadow: 0 3px 0 #e6c15f; }
+  .bank-star { font-size: 16px; }
+  .bank b { font-size: 16px; }
+  .bank small, .bank-go { display: none; }
+  .now-playing { display: none; }                 /* picked a moment ago - room for the board */
+
+  main, .stage { width: 100%; }
+  .stage { gap: 8px; min-width: 0; }
+
+  /* the sentence: smaller boxes that wrap inside the screen */
+  .sentence-strip { padding: 6px 8px; border-radius: 14px; border-width: 2px; }
+  .strip-label { font-size: 10px; margin-bottom: 4px; }
+  .building { gap: 5px; }
+  .seg { padding: 3px 6px 4px; border-radius: 10px; min-width: 0; }
+  .seg small { font-size: 9px; }
+  .chip { padding: 2px 8px; font-size: 13px; }
+  .chip.todo, .chip.next { font-size: 11px; }
+  .next-up { margin-top: 4px; font-size: 13px; }
+  .refusal { font-size: 13px; }
+
+  #board { margin: 0 auto; border-width: 4px; border-radius: 14px; }
+  .message { min-height: 20px; font-size: 14px; }
+
+  /* the arrows: a bit smaller, so the board and the arrows fit on one screen */
+  .stage .pad { grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 50px); gap: 6px; }
+
+  .buttons, .controls { gap: 6px; justify-content: center; }
+  .buttons button, .btn-link { padding: 7px 11px; font-size: 14px; }
+
+  /* the sentence check, on top of the smaller board */
+  .report { width: calc(100% - 16px); padding: 12px 12px 10px; border-radius: 14px; }
+  .report h2 { font-size: 19px; }
+  .report-sentence { font-size: 18px; margin-bottom: 8px; }
+  .report-items li { grid-template-columns: 16px 84px 1fr; gap: 4px; font-size: 13px; }
+}
+
+/* a touchscreen has no keyboard: no key hints on the buttons */
+@media (hover: none) and (pointer: coarse) {
+  kbd { display: none; }
 }
 
 /* ---------- a class race (js/race.js) ---------- */
