@@ -56,7 +56,7 @@ card under each sentence says which one checked it (*Checked by the AI judge.* o
 game's rules.*), and the limit fills up again a minute later. Answers Gemini has already given are
 saved and reused, and do not count towards the limit.
 
-Play it at **<https://bookworms-5wv6.onrender.com>** - see [Put it on the internet](#put-it-on-the-internet-free).
+Play it at **<https://bookworms-vu.onrender.com>** - see [Put it on the internet](#put-it-on-the-internet-free).
 
 
 ## Run it
@@ -75,7 +75,7 @@ for [class races](#class-races).
 
 ## Put it on the internet (free)
 
-Bookworms lives at **<https://bookworms-5wv6.onrender.com>**, on [Render](https://render.com)'s free
+Bookworms lives at **<https://bookworms-vu.onrender.com>**, on [Render](https://render.com)'s free
 plan. Render runs `tools/serve.py` there just as `./serve.sh` does here, so everything works:
 playing on your own, Story mode, class races, word parties - and the Gemini judge on every
 sentence, with the game's rules taking over once the free limit is used up. It updates by itself a
@@ -102,14 +102,14 @@ Things to know about the free plan:
 1. Sign up at <https://render.com> with your GitHub account. Choose **New > Blueprint**, pick the
    `bookworms` repo, and Render reads `render.yaml`. When it asks for `GEMINI_API_KEY`, paste your
    free key from Google AI Studio - it stays on Render, never in the repo. Press **Apply**.
-2. If Render gives the server an address other than `https://bookworms-5wv6.onrender.com`, put the
+2. If Render gives the server an address other than `https://bookworms-vu.onrender.com`, put the
    address it gives into `SERVER` in `js/host.js` (for the GitHub Pages forwarding), and push.
 3. GitHub Pages (optional, for the forwarding): the repo's **Settings > Pages**, **Deploy from a
    branch**, branch **main**, folder **/ (root)**, **Save**.
 
 On Render the server knows it is hosted from `RENDER_EXTERNAL_URL`, which Render sets: it then
 listens to the internet, and the server's own address is the class link - teachers see
-`bookworms-5wv6.onrender.com/join.html` in place of the cloudflared one. On any other host, set
+`bookworms-vu.onrender.com/join.html` in place of the cloudflared one. On any other host, set
 `BOOKWORMS_PUBLIC_URL` to the site's address for the same thing.
 
 ## Run the tests
